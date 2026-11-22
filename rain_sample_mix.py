@@ -1,7 +1,11 @@
 """Sample-based rain mixer v0.2 - uses REAL downloaded rain recordings.
 Layers: bed loop (bg) + texture loop (garden, offset) + window patter + heavy-drop grains.
 Usage: python3 rain_sample_mix.py --duration 60 --out rain_real.wav --seed 7
-Requires: ffmpeg on PATH, numpy, sources/*.ogg present.
+Requires: ffmpeg on PATH, numpy, sources/rain_bg.ogg, sources/rain_window.ogg,
+sources/pixabay_gentle_rain_01.mp3, sources/pixabay_heavy_rain.mp3.
+
+Note: the old rain_garden.ogg / rain_heavy.ogg layers were removed for copyleft
+reasons (2026-10-25); the licensed Pixabay recordings replace them.
 """
 import argparse, subprocess, os, wave
 import numpy as np
@@ -76,9 +80,9 @@ def main():
     n = int(a.duration * SR)
     print(f"[mix] decoding sources...")
     bg = decode("rain_bg.ogg")
-    garden = decode("rain_garden.ogg")
+    garden = decode("pixabay_gentle_rain_01.mp3")
     window = decode("rain_window.ogg")
-    heavy = decode("rain_heavy.ogg")
+    heavy = decode("pixabay_heavy_rain.mp3")
     print(f"[mix] lens: bg={len(bg)/SR:.1f}s garden={len(garden)/SR:.1f}s window={len(window)/SR:.1f}s heavy={len(heavy)/SR:.1f}s")
     bed = loop_fill(bg, n) * 0.85
     tex = np.roll(loop_fill(garden, n, 3.0), SR * 17) * 0.35
