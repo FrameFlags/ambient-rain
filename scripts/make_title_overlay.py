@@ -51,7 +51,12 @@ def main():
         tracked(d, (sx, sy), a.sub, sub_f, s_track, (255, 255, 255, 215))
     tracked(d, (tx, ty), a.title, title_f, t_track, (255, 255, 255, 255))
 
-    ow, oh = (1920, 1080) if a.height == 1080 else (1280, 720)
+    if a.height == 1080:
+        ow, oh = 1920, 1080
+    elif a.height == 2160:
+        ow, oh = 3840, 2160
+    else:
+        ow, oh = 1280, 720
     plate = plate.resize((ow, oh), Image.LANCZOS)
 
     total = a.start + a.fade_in + a.hold + a.fade_out

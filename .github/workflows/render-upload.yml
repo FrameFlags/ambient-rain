@@ -1,18 +1,40 @@
-name: Render long ambient video (cloud only)
+name: Render long ambient video (parallel, cloud only)
 
-# Long renders happen HERE, never on the local machine.
-# Locally you only review the 10-minute segment.
-# The 10-minute master is uploaded as a review artifact; the 12h file stays on
-# the runner unless `upload=yes` is chosen.
+# DESIGN (researched 2026-11-22):
+#   The 12h video is 99% repeated 60s footage. Never encode the long timeline.
+#   - Job A/B build the 60s video master and 600s PCM audio IN PARALLEL.
+#   - Job C encodes only two 60s variants IN PARALLEL (plain + titled).
+#   - Job D assembles everything with -c copy (no re-encode) and encodes AAC once.
+#   Only 120s of unique video is ever encoded. 720 loops are a file copy.
+#   Caveat: a standard runner has 14GB disk, so a 12h high-bitrate file may not
+#   fit; use a lower CRF or a larger runner (see `runner` input).
 on:
   workflow_dispatch:
     inputs:
       hours:
-        description: "Target video length in hours"
+        description: "Target length in hours"
         required: true
         default: "12"
         type: choice
         options: ["1", "8", "12", "24"]
+      resolution:
+        description: "Output resolution (4K is an upscale of the 1080p source)"
+        required: true
+        default: "1080p"
+        type: choice
+        options: ["1080p", "4K"]
+      crf:
+        description: "CRF: lower=better/bigger. 24 fits ~12h on 14GB runner; 18-20 is high quality"
+        required: true
+        default: "24"
+        type: choice
+        options: ["18", "20", "22", "24", "26", "28"]
+      runner:
+        description: "Assemble runner (larger = more disk for high-bitrate 12h files)"
+        required: true
+        default: "ubuntu-latest"
+        type: choice
+        options: ["ubuntu-latest", "ubuntu-4-core", "ubuntu-8-core"]
       upload:
         description: "Upload the long render to YouTube (needs YOUTUBE_CLIENT_JSON secret)"
         required: true
@@ -33,101 +55,174 @@ on:
         description: "YouTube description"
         required: false
         default: "Rain and distant thunder for sleep, study and focus. No music, no voice."
-      long_crf:
-        description: "CRF for the long master (lower = better/bigger; 22 fits 12h on runner disk)"
-        required: true
-        default: "22"
-        type: choice
-        options: ["18", "20", "22", "24"]
 
 concurrency:
   group: render-long
   cancel-in-progress: false
 
 jobs:
-  build:
+  video-master:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    permissions:
-      contents: read
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install ffmpeg and fonts
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-          ffmpeg -version | head -n 1
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Download footage
+        run: bash scripts/download_assets.sh
+      - name: Build 60s drone master
+        run: bash scripts/make_drone_master.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master60
+          path: ambient_master_rain_60s.mp4
+          retention-days: 1
+          if-no-files-found: error
 
-      - name: Free runner disk (12h files are large)
+  audio-master:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Download public audio assets
+        run: bash scripts/download_assets.sh
+      - name: Build 600s PCM thunder audio
+        run: bash scripts/make_audio_master.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio600
+          path: audio_master_rain_600s.wav
+          retention-days: 1
+          if-no-files-found: error
+
+  encodes:
+    needs: [video-master]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [plain, titled]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: master60
+      - name: Encode 60s variant
+        env:
+          VARIANT: ${{ matrix.variant }}
+          RES: ${{ inputs.resolution }}
+          CRF: ${{ inputs.crf }}
+        run: |
+          set -e
+          if [ "$RES" = "4K" ]; then
+            VF="scale=3840:2160:flags=lanczos+accurate_rnd+full_chroma_int,unsharp=5:5:0.4:5:5:0.0"
+            TITLE_H=2160
+          else
+            VF="null"
+            TITLE_H=1080
+          fi
+          if [ "$VARIANT" = "titled" ]; then
+            # Title: appears at 2s, 4s fade in, 2s hold, 4s fade out, never again.
+            python3 scripts/make_title_overlay.py --outdir title_frames --fps 60 \
+              --start 2 --fade-in 4 --hold 2 --fade-out 4 --height "$TITLE_H"
+            ffmpeg -y -v error -i ambient_master_rain_60s.mp4 \
+              -framerate 60 -i title_frames/f%04d.png \
+              -filter_complex "[0:v]${VF}[base];[1:v]overlay=0:0:format=auto:eof_action=pass:enable='lt(t,12.1)'[v]" \
+              -map "[v]" -an -c:v libx264 -preset veryfast -crf "$CRF" \
+              -pix_fmt yuv420p -r 60 -g 120 -keyint_min 120 -sc_threshold 0 \
+              -t 60 "enc_titled.mp4"
+          else
+            ffmpeg -y -v error -i ambient_master_rain_60s.mp4 -vf "$VF" -an \
+              -c:v libx264 -preset veryfast -crf "$CRF" -pix_fmt yuv420p -r 60 \
+              -g 120 -keyint_min 120 -sc_threshold 0 -t 60 "enc_plain.mp4"
+          fi
+          ls -lh enc_*.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: enc-${{ matrix.variant }}
+          path: enc_${{ matrix.variant }}.mp4
+          retention-days: 1
+          if-no-files-found: error
+
+  assemble:
+    needs: [encodes, audio-master]
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
                       /usr/local/share/boost /opt/hostedtoolcache/CodeQL
           sudo apt-get clean
           df -h .
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Download public source assets
-        run: bash scripts/download_assets.sh
-
-      - name: Build 60s drone master + 10min thunder audio
-        run: |
-          # MINUTES=60: the script always builds the 60s drone master and the
-          # 600s thunder audio; a 600s demo combine here would just be thrown
-          # away and wastes ~25 min of runner time. LONG_SECONDS=0 skips the
-          # obsolete local-style long build entirely.
-          MINUTES=60 LONG_SECONDS=0 bash scripts/make_layered_demo.sh
-          ls -lh ambient_master_rain_60s.mp4 audio_master_rain_600s.wav
-
-      - name: Build high-quality 10-minute titled review master
-        env:
-          LONG_CRF: ${{ inputs.long_crf }}
-        run: |
-          # Title: starts at 2s, fades in over 4s, holds 2s, fades out over 4s,
-          # then never appears again (the 60s master itself is looped).
-          python3 scripts/make_title_overlay.py --outdir title_frames --fps 60 \
-            --start 2 --fade-in 4 --hold 2 --fade-out 4
-          ffmpeg -y -v error -stream_loop 9 -i ambient_master_rain_60s.mp4 \
-            -framerate 60 -i title_frames/f%04d.png \
-            -filter_complex "[0:v][1:v]overlay=0:0:format=auto:eof_action=pass:enable='lt(t,12.1)'[v]" \
-            -map "[v]" -an -c:v libx264 -preset veryfast -crf "$LONG_CRF" \
-            -pix_fmt yuv420p -r 60 -t 600 titled_10m.mp4
-          ffmpeg -y -v error -i titled_10m.mp4 -i audio_master_rain_600s.wav \
-            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 \
-            -t 600 -movflags +faststart master_10m.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=nw=1 master_10m.mp4
-
-      - name: Publish 10-minute review artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: review-10min
-          path: master_10m.mp4
-          retention-days: 14
-
-      - name: Extend to target length (stream copy — no re-encode)
+          name: enc-plain
+      - uses: actions/download-artifact@v4
+        with:
+          name: enc-titled
+      - uses: actions/download-artifact@v4
+        with:
+          name: audio600
+      - name: Build 12h file by copy-looping the two 60s masters
         env:
           HOURS: ${{ inputs.hours }}
         run: |
-          TARGET_SEC=$(( HOURS * 3600 ))
-          LOOPS=$(( HOURS * 6 ))   # one loop = 600s
-          echo "TARGET_SEC=$TARGET_SEC LOOPS=$LOOPS" >> "$GITHUB_ENV"
-          rm -f titled_10m.mp4 ambient_demo_600s_rain.mp4
-          ffmpeg -y -v error -stream_loop $(( LOOPS - 1 )) -i master_10m.mp4 \
-            -t "$TARGET_SEC" -map 0 -c copy -movflags +faststart long.mp4
-          ls -lh long.mp4
+          set -e
+          TARGET=$(( HOURS * 3600 ))
+          LOOPS=$(( HOURS * 60 ))   # 60s chunks
+          # Title only in the first chunk; rest are the plain master.
+          printf "file '%s/enc_titled.mp4'\n" "$PWD" > list.txt
+          for i in $(seq 1 $(( LOOPS - 1 ))); do echo "file '$PWD/enc_plain.mp4'" >> list.txt; done
+          ffmpeg -y -v error -f concat -safe 0 -i list.txt \
+            -stream_loop $(( HOURS * 6 - 1 )) -i audio_master_rain_600s.wav \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 \
+            -t "$TARGET" long.mp4
           ffprobe -v error -show_entries format=duration,size -of default=nw=1 long.mp4 \
             | tee -a "$GITHUB_STEP_SUMMARY"
           df -h .
-
+      - name: 10-minute review clip (copy-only, small artifact)
+        run: |
+          set -e
+          printf "file '%s/enc_titled.mp4'\n" "$PWD" > review.txt
+          for i in $(seq 1 9); do echo "file '$PWD/enc_plain.mp4'" >> review.txt; done
+          ffmpeg -y -v error -f concat -safe 0 -i review.txt -t 600 \
+            -c copy -an review_10m.mp4
+          ls -lh review_10m.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-10min
+          path: review_10m.mp4
+          retention-days: 7
+          if-no-files-found: error
       - name: Upload to YouTube (optional)
         if: ${{ inputs.upload == 'yes' }}
         env:
@@ -139,10 +234,8 @@ jobs:
             --privacy "${{ inputs.privacy }}" | tee upload.log
           grep -o 'https://www.youtube.com/watch?v=[A-Za-z0-9_-]*' upload.log | head -n 1 \
             >> "$GITHUB_STEP_SUMMARY" || true
-
       - name: Summary when not uploading
         if: ${{ inputs.upload != 'yes' }}
         run: |
           echo "### Render complete — not uploaded" >> "$GITHUB_STEP_SUMMARY"
-          echo "10-minute review copy is the **review-10min** artifact on this run." >> "$GITHUB_STEP_SUMMARY"
-          echo "Re-run with \`upload=yes\` to publish the long file (requires the YOUTUBE_CLIENT_JSON secret)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Download **review-10min** for local review. The 12h file is on the runner only." >> "$GITHUB_STEP_SUMMARY"
