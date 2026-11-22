@@ -194,8 +194,10 @@ jobs:
           HOURS: ${{ inputs.hours }}
         run: |
           set -e
-          TARGET=$(( HOURS * 3600 ))
-          LOOPS=$(( HOURS * 60 ))   # 60s chunks
+          # YouTube hard limit is 12h; a file at exactly 12:00:00 (plus AAC
+          # padding) gets removed with "too long". Stay 60s under.
+          TARGET=$(( HOURS * 3600 - 60 ))
+          LOOPS=$(( HOURS * 60 - 1 ))   # 60s chunks
           # Title only in the first chunk; rest are the plain master.
           printf "file '%s/enc_titled.mp4'\n" "$PWD" > list.txt
           for i in $(seq 1 $(( LOOPS - 1 ))); do echo "file '$PWD/enc_plain.mp4'" >> list.txt; done
