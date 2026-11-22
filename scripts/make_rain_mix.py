@@ -102,6 +102,8 @@ def main():
     ap.add_argument("--minutes", type=float, default=10)
     ap.add_argument("--out", default="sources/_mix_raw.wav")
     ap.add_argument("--thunder", action="store_true", help="add scheduled thunder (off by default)")
+    ap.add_argument("--thunder-source", default="sources/candidates/thunder_616987_TRP.mp3",
+                    help="thunder recording to cut swells from (deeper/longer 616987 by default)")
     ap.add_argument("--drops", action="store_true", help="add droplet/drip layers (off: rain bed + thunder only)")
     ap.add_argument("--no-room", action="store_true", help="disable the behind-a-wall filter")
     a = ap.parse_args()
@@ -132,7 +134,7 @@ def main():
     # placed so each one passes by and clears out before the next. Long fades are
     # what make it "distant" rather than a hit.
     if a.thunder:
-        storm = load("sources/candidates/thunder_572444_TRP.mp3", 0, 268)
+        storm = load(a.thunder_source)
         mono = storm.mean(axis=1)
         win = int(0.5 * SR)
         n = len(mono) // win
