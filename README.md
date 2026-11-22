@@ -42,8 +42,9 @@ Sign in with the Google account that owns the channel. It prints **one line**.
 |---|---|
 | `YOUTUBE_CLIENT_JSON` | the one line from step B — that's the only secret |
 
-Nobody else can see it, not even in forks. This repo is **private**:
-free-plan Actions include ~2000 runner minutes/month (one 8h render ≈ 30–60 min).
+Nobody else can see the secret, not even in forks. The repo is **public** so
+GitHub Pages works on a free account; public repos also get free Actions minutes
+(one 8h render ≈ 30–60 min).
 
 ## Check samples locally first (everything is ~1 minute)
 
