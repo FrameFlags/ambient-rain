@@ -65,7 +65,16 @@ description, 5000 char max, use chapters and playlist links.
 excessive tags violate spam policy. The old metadata had 30 — that was wrong.
 Title + thumbnail + description do the work.
 
-## 5. Settings that silently hurt you if missed
+## 5. Hard limit discovered during the first upload (2026-11-22)
+
+YouTube **removes** a video that is even slightly over 12 hours — our first
+upload was `12:00:01` (12h plus AAC padding) and was auto-removed with "This
+video was removed because it was too long". The workflow now renders
+**11:59:00** (60s under the ceiling). The title still says "12 Hours"; if you
+want strict literal accuracy, change it to "Nearly 12 Hours" (costs search
+volume). Do not set `hours` such that the file reaches 12:00:00 again.
+
+## 6. Settings that silently hurt you if missed
 
 - **Audience: "No, it's not made for kids."** Required for every creator
   ([help](https://support.google.com/youtube/answer/9527654)). "Yes to be safe"
@@ -85,7 +94,7 @@ Title + thumbnail + description do the work.
 - YPP: 1,000 subs + 4,000 watch hours ([help](https://support.google.com/youtube/answer/72851)).
   New channel starts at zero; Feb 1 2027 terms update is coming.
 
-## 6. Promotion after publishing
+## 7. Promotion after publishing
 
 1. **Short first**: cut 20–30s of the best rain/thunder moment, publish as a Short,
    attach the **Related video** button pointing to the 12h video ([Creator Insider](https://youtu.be/ywYL5uuFBNc)). Pasted links in Shorts comments are not clickable.
@@ -94,14 +103,14 @@ Title + thumbnail + description do the work.
 4. **Upload time is not a ranking lever** ("when you upload it doesn't really matter");
    evergreen ambience can get most views a month or later ([interview](https://youtu.be/rHLjxrbXmmY)).
 
-## 7. What to measure
+## 8. What to measure
 
 - 24h: impressions + CTR on Home/Suggested and in Subscriptions feed.
 - Average view duration and where the retention graph drops.
 - "How viewers find your videos" search terms → feed them into the next title.
 - Judge at 30 days, not 30 hours.
 
-## 8. Myths already checked (do not act on these)
+## 9. Myths already checked (do not act on these)
 
 - Tags "significantly affect ranking" — false.
 - "First 150 characters" of description — no such rule.
