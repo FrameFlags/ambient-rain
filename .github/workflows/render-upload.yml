@@ -92,8 +92,9 @@ jobs:
           esac
           echo "HEIGHT=$HEIGHT" >> "$GITHUB_ENV"
           python3 rain_sample_mix.py --duration "$MASTER_SEC" --out master_audio.wav --seed "${{ inputs.audio_seed }}"
-          python3 scripts/make_intro.py --out intro.mp4 --icon avatars/v1_moon_rain.png \
-            --height "$HEIGHT" --name "Ambientful Ambient Sounds"
+          python3 scripts/make_intro.py --out intro.mp4 \
+            --title "Rain in the Forest" --sub "by Ambient Rain" \
+            --height "$HEIGHT" --duration 7
           python3 video_loop.py --src "$SRC" --height "$HEIGHT" --preset veryfast --crf 21 --abr 256k \
             --audio master_audio.wav --out master.mp4 --loop-sec "$LSEC" --total "$MASTER_SEC" \
             --intro intro.mp4
@@ -101,7 +102,7 @@ jobs:
       - name: Burn transparent subscribe overlay onto master
         run: |
           python3 scripts/make_overlay.py --outdir overlay_frames \
-            --icon avatars/v1_moon_rain.png --height "$HEIGHT"
+            --icon avatars/v1_moon_rain.png --height "$HEIGHT" --start 7
           python3 scripts/apply_overlay.py --video master.mp4 \
             --frames overlay_frames --out master_ov.mp4
           mv master_ov.mp4 master.mp4

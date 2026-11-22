@@ -1,130 +1,130 @@
-"""Branded 5s intro card for Ambientful Ambient Sounds.
+#!/usr/bin/env python3
+"""Elegant title intro — white type, slow fade in and out.
 
-Renders 150 frames with PIL (icon fade-in, name, tagline, subscribe pill
-slide-up, like/share, global fade-out), then encodes with ffmpeg. No ffmpeg
-text filters needed, so it behaves identically on laptop and runner.
+Replaces the old branded card (icon + red SUBSCRIBE pill). It reuses the
+project's original title typography from scripts/make_title.py: 4K Didot serif
+with letter tracking, an Avenir sans subtitle, a soft shadow and pure white
+type. The title fades up from black and fades back to black — nothing else on
+screen.
+
 Usage:
-  python3 scripts/make_intro.py --out intro.mp4 --icon avatars/v1_moon_rain.png
-Drop your own avatar at avatars/icon.png and pass --icon avatars/icon.png.
+  python3 scripts/make_intro.py --out intro.mp4 \
+      --title "Rain in the Forest" --sub "by Ambient Rain" --duration 7
 """
 import argparse
 import os
 import subprocess
 import tempfile
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-INK = (10, 14, 30)
-CREAM = (235, 230, 215)
-MOON = (240, 234, 210)
-RAIN = (125, 180, 220)
-RED = (200, 30, 30)
+W, H = 3840, 2160
+S = W / 1920.0  # render at 4K, downsample for clean edges
 
-FONTS = [
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",  # runner (apt fonts-dejavu-core)
-    "/System/Library/Fonts/Helvetica.ttc",                   # macOS
-    "/Library/Fonts/Arial Bold.ttf",
+SERIF = [
+    "/System/Library/Fonts/Didot.ttc",
+    "/System/Library/Fonts/Supplemental/Didot.ttc",
+    "/Library/Fonts/Didot.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+]
+SANS = [
+    "/System/Library/Fonts/Avenir Next.ttc",
+    "/System/Library/Fonts/Supplemental/Avenir Next.ttc",
+    "/Library/Fonts/Avenir Next.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
 ]
 
 
-def pick_font(size):
-    for f in FONTS:
-        if os.path.exists(f):
-            return ImageFont.truetype(f, size)
+def font(paths, size):
+    for p in paths:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, int(size))
     return ImageFont.load_default()
 
 
-def fade(t, t0, t1):
-    if t <= t0:
-        return 0.0
-    if t >= t1:
-        return 1.0
-    return (t - t0) / (t1 - t0)
+def tracked(draw, xy, text, fnt, tracking, fill):
+    x, y = xy
+    for ch in text:
+        draw.text((x, y), ch, font=fnt, fill=fill)
+        x += draw.textlength(ch, font=fnt) + tracking
+    return x
 
 
-def text_layer(w, h, s, pos, anchor="mm", color=CREAM, alpha=255):
-    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    d.text(pos, s, font=pick_font(int(h * 0.075) if anchor == "big" else 36),
-           fill=color + (int(alpha * 255),), anchor="mm")
-    return layer
+def tracked_w(draw, text, fnt, tracking):
+    return sum(draw.textlength(c, font=fnt) for c in text) + tracking * (len(text) - 1)
+
+
+def smoothstep(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="intro.mp4")
-    ap.add_argument("--icon", default="avatars/v1_moon_rain.png")
-    ap.add_argument("--name", default="Ambientful Ambient Sounds")
-    ap.add_argument("--tagline", default="sleep  •  study  •  work")
-    ap.add_argument("--height", type=int, default=720)
-    ap.add_argument("--duration", type=float, default=5.0)
+    ap.add_argument("--title", default="Rain in the Forest")
+    ap.add_argument("--sub", default="by Ambient Rain")
+    ap.add_argument("--duration", type=float, default=7.0)
     ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--height", type=int, default=1080)
     a = ap.parse_args()
 
-    w = 1280 if a.height == 720 else 1920
-    h = a.height
-    frames = int(a.duration * a.fps)
+    title_f = font(SERIF, 76 * S)
+    sub_f = font(SANS, 26 * S)
+    t_track, s_track = 2 * S, 7 * S
+
+    # 4K transparent title layer with soft shadow.
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    m = ImageDraw.Draw(layer)
+    tw = tracked_w(m, a.title, title_f, t_track)
+    sw = tracked_w(m, a.sub, sub_f, s_track) if a.sub else 0
+    tx, ty = (W - tw) / 2, 452 * S
+    sx, sy = (W - sw) / 2, 566 * S
+
+    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ds = ImageDraw.Draw(shadow)
+    if a.sub:
+        tracked(ds, (sx, sy), a.sub, sub_f, s_track, (0, 0, 0, 95))
+    tracked(ds, (tx, ty), a.title, title_f, t_track, (0, 0, 0, 110))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(6 * S))
+    layer = Image.alpha_composite(shadow, layer)
+
+    d = ImageDraw.Draw(layer)
+    if a.sub:
+        tracked(d, (sx, sy), a.sub, sub_f, s_track, (255, 255, 255, 215))
+    tracked(d, (tx, ty), a.title, title_f, t_track, (255, 255, 255, 255))
+
+    ow, oh = (1920, 1080) if a.height == 1080 else (1280, 720)
+    layer = layer.resize((ow, oh), Image.LANCZOS)
+    black = Image.new("RGBA", (ow, oh), (0, 0, 0, 255))
+
     tmp = tempfile.mkdtemp()
-
-    icon = Image.open(a.icon).convert("RGBA").resize((220, 220))
-    name_f = pick_font(int(h * 0.075))
-    tag_f = pick_font(int(h * 0.042))
-    sub_f = pick_font(int(h * 0.05))
-    small_f = pick_font(int(h * 0.032))
-
+    frames = int(a.duration * a.fps)
+    fade = a.duration * 0.36
     for i in range(frames):
         t = i / a.fps
-        img = Image.new("RGBA", (w, h), INK + (255,))
-        d = ImageDraw.Draw(img)
-        for x in range(0, w, 46):
-            d.line([x, 0, x - 18, h], fill=RAIN + (28,))
-        a_icon = fade(t, 0.0, 0.8)
-        if a_icon > 0:
-            ic = icon.copy()
-            px = ic.load()
-            # cheap global alpha: composite via alpha scaling
-            alpha = ic.split()[3].point(lambda v: int(v * a_icon))
-            ic.putalpha(alpha)
-            img.alpha_composite(ic, (w // 2 - 110, int(h * 0.13)))
-
-        def stamped(s, font, y, color, a_in, a_full):
-            al = fade(t, a_in, a_full)
-            if al <= 0:
-                return
-            tw = d.textlength(s, font=font)
-            layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-            ImageDraw.Draw(layer).text((w / 2, y), s, font=font,
-                                       fill=color + (int(al * 255),), anchor="mm")
-            img.alpha_composite(layer)
-
-        stamped(a.name, name_f, int(h * 0.55), CREAM, 0.3, 1.1)
-        stamped(a.tagline, tag_f, int(h * 0.65), RAIN, 1.0, 1.8)
-
-        slide = fade(t, 1.6, 2.2)
-        if slide > 0:
-            pw, ph = 380, int(h * 0.11)
-            py = int(h * 0.76 + (1 - slide) * 120)
-            pill = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-            pd = ImageDraw.Draw(pill)
-            pd.rounded_rectangle([w / 2 - pw / 2, py, w / 2 + pw / 2, py + ph],
-                                radius=ph // 3, fill=RED + (int(slide * 255),))
-            pd.text((w / 2, py + ph / 2), "SUBSCRIBE", font=sub_f,
-                    fill=(255, 255, 255, int(slide * 255)), anchor="mm")
-            img.alpha_composite(pill)
-
-        stamped("LIKE  &  SHARE", small_f, int(h * 0.90), CREAM, 2.2, 2.8)
-
-        out_f = fade(t, a.duration - 0.8, a.duration)
-        if out_f < 1:
-            img = Image.blend(Image.new("RGBA", (w, h), (0, 0, 0, 255)), img, out_f)
-        img.convert("RGB").save(f"{tmp}/f{i:04d}.png")
+        if t < fade:
+            alpha = smoothstep(t / fade)
+        elif t > a.duration - fade:
+            alpha = smoothstep((a.duration - t) / fade)
+        else:
+            alpha = 1.0
+        if alpha <= 0:
+            out = black
+        else:
+            l = layer.copy()
+            l.putalpha(l.getchannel("A").point(lambda v: int(v * alpha)))
+            out = Image.alpha_composite(black, l)
+        out.convert("RGB").save(f"{tmp}/f{i:04d}.png")
 
     subprocess.run([
-        "ffmpeg", "-y", "-framerate", str(a.fps), "-i", f"{tmp}/f%04d.png",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+        "ffmpeg", "-y", "-v", "error", "-framerate", str(a.fps),
+        "-i", f"{tmp}/f%04d.png",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "16",
         "-pix_fmt", "yuv420p", "-an", a.out,
     ], check=True)
-    print(f"[intro] wrote {a.out} ({a.duration}s, {w}x{h})")
+    print(f"[intro] {a.out}: {a.duration}s {ow}x{oh} — white type, "
+          f"{fade:.1f}s eased fade in/out")
 
 
 if __name__ == "__main__":

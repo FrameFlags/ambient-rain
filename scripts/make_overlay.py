@@ -25,10 +25,12 @@ def main():
     ap.add_argument("--height", type=int, default=1080)
     ap.add_argument("--duration", type=float, default=6.0)
     ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--start", type=float, default=0.0,
+                    help="delay before the card slides in (e.g. intro length)")
     a = ap.parse_args()
 
     w, h = a.width, a.height
-    frames = int(a.duration * a.fps)
+    frames = int((a.start + a.duration) * a.fps)
     os.makedirs(a.outdir, exist_ok=True)
     icon = Image.open(a.icon).convert("RGBA").resize((120, 120))
     name_f = pick_font(44)
@@ -36,7 +38,7 @@ def main():
 
     cw, chh = 640, 170
     for i in range(frames):
-        t = i / a.fps
+        t = i / a.fps - a.start
         img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         slide = fade(t, 0.5, 1.2) - fade(t, a.duration - 0.8, a.duration - 0.1)
         if slide > 0:
@@ -59,7 +61,7 @@ def main():
 
     with open(f"{a.outdir}/manifest.json", "w") as fh:
         json.dump({"fps": a.fps, "frames": frames, "width": w, "height": h,
-                   "duration": a.duration}, fh)
+                   "duration": a.start + a.duration}, fh)
     print(f"[overlay] wrote {frames} frames to {a.outdir}/ (+ manifest.json)")
 
 
