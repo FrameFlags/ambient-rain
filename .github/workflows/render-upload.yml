@@ -36,25 +36,17 @@ on:
         type: choice
         options: ["ubuntu-latest", "ubuntu-4-core", "ubuntu-8-core"]
       upload:
-        description: "Upload the long render to YouTube (needs YOUTUBE_CLIENT_JSON secret)"
+        description: "Upload the long render to YouTube when finished (needs YOUTUBE_CLIENT_JSON secret)"
         required: true
-        default: "no"
+        default: "yes"
         type: choice
-        options: ["no", "yes"]
+        options: ["yes", "no"]
       privacy:
         description: "Visibility if uploading"
         required: true
         default: "private"
         type: choice
-        options: ["private", "unlisted"]
-      title:
-        description: "YouTube title"
-        required: true
-        default: "Rain Sounds for Sleep — Rain & Distant Thunder (No Music)"
-      description:
-        description: "YouTube description"
-        required: false
-        default: "Rain and distant thunder for sleep, study and focus. No music, no voice."
+        options: ["private", "unlisted", "public"]
 
 concurrency:
   group: render-long
@@ -171,6 +163,9 @@ jobs:
     needs: [encodes, audio-master]
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -209,33 +204,24 @@ jobs:
           ffprobe -v error -show_entries format=duration,size -of default=nw=1 long.mp4 \
             | tee -a "$GITHUB_STEP_SUMMARY"
           df -h .
-      - name: 10-minute review clip (copy-only, small artifact)
-        run: |
-          set -e
-          printf "file '%s/enc_titled.mp4'\n" "$PWD" > review.txt
-          for i in $(seq 1 9); do echo "file '$PWD/enc_plain.mp4'" >> review.txt; done
-          ffmpeg -y -v error -f concat -safe 0 -i review.txt -t 600 \
-            -c copy -an review_10m.mp4
-          ls -lh review_10m.mp4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: review-10min
-          path: review_10m.mp4
-          retention-days: 7
-          if-no-files-found: error
-      - name: Upload to YouTube (optional)
+      - name: Upload to YouTube when render finishes
         if: ${{ inputs.upload == 'yes' }}
         env:
           YOUTUBE_CLIENT_JSON: ${{ secrets.YOUTUBE_CLIENT_JSON }}
         run: |
           python3 scripts/upload_youtube.py --file long.mp4 \
-            --title "${{ inputs.title }}" \
-            --description "${{ inputs.description }}" \
+            --meta upload/metadata.json \
+            --thumbnail assets/thumbnail_12h.jpg \
             --privacy "${{ inputs.privacy }}" | tee upload.log
           grep -o 'https://www.youtube.com/watch?v=[A-Za-z0-9_-]*' upload.log | head -n 1 \
             >> "$GITHUB_STEP_SUMMARY" || true
-      - name: Summary when not uploading
-        if: ${{ inputs.upload != 'yes' }}
+      - name: Delete intermediate artifacts (nothing saved)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
         run: |
-          echo "### Render complete — not uploaded" >> "$GITHUB_STEP_SUMMARY"
-          echo "Download **review-10min** for local review. The 12h file is on the runner only." >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID/artifacts" \
+            --paginate --jq '.artifacts[].id' | while read -r id; do
+              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" || true
+            done

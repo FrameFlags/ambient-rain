@@ -6,7 +6,8 @@ Your laptop only triggers the workflow and watches it. Download the
 Usage:
   python3 make_long.py --hours 12
   python3 make_long.py --hours 12 --resolution 4K --crf 22
-  python3 make_long.py --hours 12 --upload --privacy unlisted
+  python3 make_long.py --hours 12 --privacy unlisted   # uploads when finished
+  python3 make_long.py --hours 12 --no-upload          # render only
 """
 import argparse
 import re
@@ -33,13 +34,9 @@ def main():
     ap.add_argument("--crf", choices=["18", "20", "22", "24", "26", "28"], default="24")
     ap.add_argument("--runner", choices=["ubuntu-latest", "ubuntu-4-core", "ubuntu-8-core"],
                     default="ubuntu-latest")
-    ap.add_argument("--title",
-                    default="Rain Sounds for Sleep — Rain & Distant Thunder (No Music)")
-    ap.add_argument("--description",
-                    default="Rain and distant thunder for sleep, study and focus. No music, no voice.")
-    ap.add_argument("--privacy", choices=["private", "unlisted"], default="private")
-    ap.add_argument("--upload", action="store_true",
-                    help="Upload the long render (needs YOUTUBE_CLIENT_JSON secret)")
+    ap.add_argument("--privacy", choices=["private", "unlisted", "public"], default="private")
+    ap.add_argument("--no-upload", action="store_true",
+                    help="Render only, do not upload (default is upload when finished)")
     a = ap.parse_args()
 
     out = run(["gh", "workflow", "run", "render-upload.yml",
@@ -47,10 +44,8 @@ def main():
                "-f", f"resolution={a.resolution}",
                "-f", f"crf={a.crf}",
                "-f", f"runner={a.runner}",
-               "-f", f"upload={'yes' if a.upload else 'no'}",
-               "-f", f"privacy={a.privacy}",
-               "-f", f"title={a.title}",
-               "-f", f"description={a.description}"], capture=True)
+               "-f", f"upload={'no' if a.no_upload else 'yes'}",
+               "-f", f"privacy={a.privacy}"], capture=True)
     time.sleep(8)
     runs = run(["gh", "run", "list", "--workflow", "render-upload.yml",
                 "--limit", "1", "--json", "databaseId", "-q", ".[0].databaseId"],
