@@ -24,4 +24,5 @@ intro.mp4
 # scraping Freesound (previews are public but rate-limited).
 !sources/candidates/rain_194209_klangfabrik.mp3
 !sources/candidates/thunder_572444_TRP.mp3
+!sources/candidates/thunder_616987_TRP.mp3
 *.aiff

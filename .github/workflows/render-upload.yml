@@ -1,59 +1,53 @@
-name: Render long ambient video + upload to YouTube
+name: Render long ambient video (cloud only)
 
-# Manual trigger only (Actions tab or `python3 make_long.py --hours 8 ...`).
-# Heavy work happens on the runner: your laptop sends API calls only.
+# Long renders happen HERE, never on the local machine.
+# Locally you only review the 10-minute segment.
+# The 10-minute master is uploaded as a review artifact; the 12h file stays on
+# the runner unless `upload=yes` is chosen.
 on:
   workflow_dispatch:
     inputs:
       hours:
         description: "Target video length in hours"
         required: true
-        default: "1"
+        default: "12"
         type: choice
-        options: ["1", "8"]
-      title:
-        description: "YouTube title"
+        options: ["1", "8", "12", "24"]
+      upload:
+        description: "Upload the long render to YouTube (needs YOUTUBE_CLIENT_JSON secret)"
         required: true
-        default: "Rain on Glass Window | Cozy Ambient Sleep Sounds"
-      description:
-        description: "YouTube description"
-        required: false
-        default: "Soft rain falling on a glass window. Loopable ambient rain for sleep, study and relaxation."
+        default: "no"
+        type: choice
+        options: ["no", "yes"]
       privacy:
-        description: "Visibility (private = draft, only you see it)"
+        description: "Visibility if uploading"
         required: true
         default: "private"
         type: choice
         options: ["private", "unlisted"]
-      footage:
-        description: "Scenery (window = cozy, woods/leaves = greenery)"
+      title:
+        description: "YouTube title"
         required: true
-        default: "woods"
-        type: choice
-        options: ["window", "woods", "leaves"]
-      quality:
-        description: "Output quality (1080p recommended; 720p is faster/smaller)"
+        default: "Rain Sounds for Sleep — Rain & Distant Thunder (No Music)"
+      description:
+        description: "YouTube description"
+        required: false
+        default: "Rain and distant thunder for sleep, study and focus. No music, no voice."
+      long_crf:
+        description: "CRF for the long master (lower = better/bigger; 22 fits 12h on runner disk)"
         required: true
-        default: "1080p"
+        default: "22"
         type: choice
-        options: ["1080p", "720p"]
-      audio_seed:
-        description: "Rain mix seed (change for a different performance)"
-        required: false
-        default: "7"
-      master_minutes:
-        description: "Seamless master length in minutes (looped to reach hours)"
-        required: false
-        default: "10"
+        options: ["18", "20", "22", "24"]
 
 concurrency:
-  group: render-upload
+  group: render-long
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     permissions:
       contents: read
     steps:
@@ -64,58 +58,75 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install ffmpeg
+      - name: Install ffmpeg and fonts
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
           ffmpeg -version | head -n 1
+
+      - name: Free runner disk (12h files are large)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          df -h .
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Download source assets
+      - name: Download public source assets
         run: bash scripts/download_assets.sh
 
-      - name: Render seamless master (audio + video)
+      - name: Build 60s drone master + 10min thunder audio
         run: |
-          MASTER_SEC=$(( ${{ inputs.master_minutes }} * 60 ))
-          case "${{ inputs.footage }}" in
-            window) SRC=sources/rain_window_home.mp4; LSEC=55 ;;
-            woods)  SRC=sources/rain_woods.mp4;         LSEC=18 ;;
-            leaves) SRC=sources/rain_leaves.mp4;        LSEC=10 ;;
-          esac
-          case "${{ inputs.quality }}" in
-            1080p) HEIGHT=1080 ;;
-            720p)  HEIGHT=720 ;;
-          esac
-          echo "HEIGHT=$HEIGHT" >> "$GITHUB_ENV"
-          python3 rain_sample_mix.py --duration "$MASTER_SEC" --out master_audio.wav --seed "${{ inputs.audio_seed }}"
-          python3 scripts/make_intro.py --out intro.mp4 \
-            --title "Rain in the Forest" --sub "by Ambient Rain" \
-            --height "$HEIGHT" --duration 7
-          python3 video_loop.py --src "$SRC" --height "$HEIGHT" --preset veryfast --crf 21 --abr 256k \
-            --audio master_audio.wav --out master.mp4 --loop-sec "$LSEC" --total "$MASTER_SEC" \
-            --intro intro.mp4
+          # LONG_SECONDS=0 stops the local-style long build; the cloud does that below.
+          MINUTES=600 LONG_SECONDS=0 bash scripts/make_layered_demo.sh
+          ls -lh ambient_master_rain_60s.mp4 audio_master_rain_600s.wav
 
-      - name: Burn transparent subscribe overlay onto master
+      - name: Build high-quality 10-minute titled review master
+        env:
+          LONG_CRF: ${{ inputs.long_crf }}
         run: |
-          python3 scripts/make_overlay.py --outdir overlay_frames \
-            --icon avatars/v1_moon_rain.png --height "$HEIGHT" --start 7
-          python3 scripts/apply_overlay.py --video master.mp4 \
-            --frames overlay_frames --out master_ov.mp4
-          mv master_ov.mp4 master.mp4
+          # Title: starts at 2s, fades in over 4s, holds 2s, fades out over 4s,
+          # then never appears again (the 60s master itself is looped).
+          python3 scripts/make_title_overlay.py --outdir title_frames --fps 60 \
+            --start 2 --fade-in 4 --hold 2 --fade-out 4
+          ffmpeg -y -v error -stream_loop 9 -i ambient_master_rain_60s.mp4 \
+            -framerate 60 -i title_frames/f%04d.png \
+            -filter_complex "[0:v][1:v]overlay=0:0:format=auto:eof_action=pass:enable='lt(t,12.1)'[v]" \
+            -map "[v]" -an -c:v libx264 -preset veryfast -crf "$LONG_CRF" \
+            -pix_fmt yuv420p -r 60 -t 600 titled_10m.mp4
+          ffmpeg -y -v error -i titled_10m.mp4 -i audio_master_rain_600s.wav \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 \
+            -t 600 -movflags +faststart master_10m.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 master_10m.mp4
 
-      - name: Extend master to target hours (seamless copy-loop)
+      - name: Publish 10-minute review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-10min
+          path: master_10m.mp4
+          retention-days: 14
+
+      - name: Extend to target length (stream copy — no re-encode)
+        env:
+          HOURS: ${{ inputs.hours }}
         run: |
-          TARGET_SEC=$(( ${{ inputs.hours }} * 3600 ))
-          echo "TARGET_SEC=$TARGET_SEC" >> "$GITHUB_ENV"
-          python3 scripts/extend_loop.py --src master.mp4 --out long.mp4 --seconds "$TARGET_SEC"
+          TARGET_SEC=$(( HOURS * 3600 ))
+          LOOPS=$(( HOURS * 6 ))   # one loop = 600s
+          echo "TARGET_SEC=$TARGET_SEC LOOPS=$LOOPS" >> "$GITHUB_ENV"
+          rm -f titled_10m.mp4 ambient_demo_600s_rain.mp4
+          ffmpeg -y -v error -stream_loop $(( LOOPS - 1 )) -i master_10m.mp4 \
+            -t "$TARGET_SEC" -map 0 -c copy -movflags +faststart long.mp4
           ls -lh long.mp4
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 long.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 long.mp4 \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h .
 
-      - name: Upload to YouTube
+      - name: Upload to YouTube (optional)
+        if: ${{ inputs.upload == 'yes' }}
         env:
           YOUTUBE_CLIENT_JSON: ${{ secrets.YOUTUBE_CLIENT_JSON }}
         run: |
@@ -123,4 +134,12 @@ jobs:
             --title "${{ inputs.title }}" \
             --description "${{ inputs.description }}" \
             --privacy "${{ inputs.privacy }}" | tee upload.log
-          grep -o 'https://www.youtube.com/watch?v=[A-Za-z0-9_-]*' upload.log | head -n 1 >> "$GITHUB_STEP_SUMMARY" || true
+          grep -o 'https://www.youtube.com/watch?v=[A-Za-z0-9_-]*' upload.log | head -n 1 \
+            >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Summary when not uploading
+        if: ${{ inputs.upload != 'yes' }}
+        run: |
+          echo "### Render complete — not uploaded" >> "$GITHUB_STEP_SUMMARY"
+          echo "10-minute review copy is the **review-10min** artifact on this run." >> "$GITHUB_STEP_SUMMARY"
+          echo "Re-run with \`upload=yes\` to publish the long file (requires the YOUTUBE_CLIENT_JSON secret)." >> "$GITHUB_STEP_SUMMARY"
