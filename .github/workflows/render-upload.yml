@@ -81,8 +81,11 @@ jobs:
 
       - name: Build 60s drone master + 10min thunder audio
         run: |
-          # LONG_SECONDS=0 stops the local-style long build; the cloud does that below.
-          MINUTES=600 LONG_SECONDS=0 bash scripts/make_layered_demo.sh
+          # MINUTES=60: the script always builds the 60s drone master and the
+          # 600s thunder audio; a 600s demo combine here would just be thrown
+          # away and wastes ~25 min of runner time. LONG_SECONDS=0 skips the
+          # obsolete local-style long build entirely.
+          MINUTES=60 LONG_SECONDS=0 bash scripts/make_layered_demo.sh
           ls -lh ambient_master_rain_60s.mp4 audio_master_rain_600s.wav
 
       - name: Build high-quality 10-minute titled review master
