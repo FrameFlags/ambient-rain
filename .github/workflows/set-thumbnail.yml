@@ -1,0 +1,27 @@
+name: Set YouTube thumbnail
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: "YouTube video ID"
+        required: true
+      file:
+        description: "Thumbnail path in repo"
+        required: true
+        default: "assets/thumbnail_12h.jpg"
+
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - env:
+          YOUTUBE_CLIENT_JSON: ${{ secrets.YOUTUBE_CLIENT_JSON }}
+        run: |
+          python3 scripts/set_thumbnail.py \
+            --video-id "${{ inputs.video_id }}" --file "${{ inputs.file }}"
