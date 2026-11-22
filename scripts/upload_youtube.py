@@ -20,10 +20,11 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
-SCOPES = [
-    "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube",
-]
+# Must match the scope granted when the refresh token was minted
+# (scripts/get_refresh_token.py). Requesting an extra scope here makes the
+# refresh fail with invalid_scope. youtube.upload covers videos.insert and
+# thumbnails.set, which is all this script uses.
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 
 
 def main():
