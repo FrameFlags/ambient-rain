@@ -150,7 +150,7 @@ jobs:
               --start 2 --fade-in 4 --hold 2 --fade-out 4 --height "$TITLE_H"
             ffmpeg -y -v error -i ambient_master_rain_60s.mp4 \
               -framerate 60 -i title_frames/f%04d.png \
-              -filter_complex "[0:v]${VF}[base];[1:v]overlay=0:0:format=auto:eof_action=pass:enable='lt(t,12.1)'[v]" \
+              -filter_complex "[0:v]${VF}[base];[base][1:v]overlay=0:0:format=auto:eof_action=pass:enable='lt(t,12.1)'[v]" \
               -map "[v]" -an -c:v libx264 -preset veryfast -crf "$CRF" \
               -pix_fmt yuv420p -r 60 -g 120 -keyint_min 120 -sc_threshold 0 \
               -t 60 "enc_titled.mp4"
