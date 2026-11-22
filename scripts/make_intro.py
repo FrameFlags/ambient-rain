@@ -21,6 +21,12 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 W, H = 3840, 2160
 S = W / 1920.0  # render at 4K, downsample for clean edges
 
+# Shared by make_overlay.py (kept here so there is one typography source).
+INK = (10, 14, 30)
+CREAM = (235, 230, 215)
+RAIN = (125, 180, 220)
+RED = (200, 30, 30)
+
 SERIF = [
     "/System/Library/Fonts/Didot.ttc",
     "/System/Library/Fonts/Supplemental/Didot.ttc",
@@ -40,6 +46,23 @@ def font(paths, size):
         if os.path.exists(p):
             return ImageFont.truetype(p, int(size))
     return ImageFont.load_default()
+
+
+def pick_font(size):
+    """Sans font used by the subscribe lower-third overlay."""
+    return font([
+        "/System/Library/Fonts/Helvetica.ttc",
+        "/Library/Fonts/Arial Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ], size)
+
+
+def fade(t, t0, t1):
+    if t <= t0:
+        return 0.0
+    if t >= t1:
+        return 1.0
+    return (t - t0) / (t1 - t0)
 
 
 def tracked(draw, xy, text, fnt, tracking, fill):
