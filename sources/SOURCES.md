@@ -18,6 +18,7 @@ All four verified **Creative Commons 0** on their individual pages. Freesound re
 - `pixabay_night_thunder.mp3` — "Night Rain with Distant Thunder" — **MindMist** — 15:00, rolling thunder (spare). https://pixabay.com/sound-effects/nature-night-rain-with-distant-thunder-321446/
 - `candidates/rain_194209_klangfabrik.mp3` — **rainstorm** — **klangfabrik** — 8:32, CC0. Chosen bed: 0.6 drops/min, 1.9 dB variance. https://freesound.org/people/klangfabrik/sounds/194209
 - `candidates/thunder_572444_TRP.mp3` — **Thunder, rolling med distant constant, light rain** — **TRP** — 4:28, CC0. Chosen thunder: 9 swells, 28.9 s apart. https://freesound.org/people/TRP/sounds/572444
+- `candidates/thunder_616987_TRP.mp3` — **210907 Thunder, various rolling cracking distant, roof, TORONTO 11pm** — **TRP** — 7:54, **CC0** (verified on the sound page 2026-11-22: "Creative Commons 0 … commercial purposes … without the need of asking permission"). Current thunder source for the 10-minute build; deeper low end (58.6% energy below 200 Hz). https://freesound.org/people/TRP/sounds/616987/
 - `pixabay_distant_thunder.mp3` — "Distant continuous thunder" — **Simon Spiers (Freesound)** — **18:36**, 42 rumble swells, used for the pass-by thunder layer. https://pixabay.com/sound-effects/nature-distant-continuous-thunder-25005/
 - Licence read in-session: https://pixabay.com/service/license-summary/
 
