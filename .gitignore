@@ -20,6 +20,9 @@ overlay_sub.webm
 preview_ov.mp4
 intro.mp4
 
+# The generated wind thumbnail is a small committed source asset (like the other thumbs).
+!assets/thumbnail_wind.jpg
+
 # Two chosen audio sources ship with the repo so CI can render without
 # scraping Freesound (previews are public but rate-limited).
 !sources/candidates/rain_194209_klangfabrik.mp3

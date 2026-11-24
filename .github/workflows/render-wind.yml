@@ -1,0 +1,249 @@
+name: Render long wind ambience video (parallel, cloud only)
+
+# Same proven architecture as render-upload.yml, but with the wind/coastal-
+# cottage sources, a warm grade and wind-specific metadata/thumbnail.
+# Only 120s of unique video is ever encoded; the 11:59:00 file is a stream copy.
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "Target length in hours (12 stays under YouTube's 12h limit)"
+        required: true
+        default: "12"
+        type: choice
+        options: ["1", "8", "12"]
+      resolution:
+        description: "Output resolution"
+        required: true
+        default: "1080p"
+        type: choice
+        options: ["1080p", "4K"]
+      crf:
+        description: "CRF: lower=better/bigger"
+        required: true
+        default: "24"
+        type: choice
+        options: ["18", "20", "22", "24", "26", "28"]
+      upload:
+        description: "Upload to YouTube when finished"
+        required: true
+        default: "yes"
+        type: choice
+        options: ["yes", "no"]
+      privacy:
+        description: "Visibility if uploading"
+        required: true
+        default: "private"
+        type: choice
+        options: ["private", "unlisted", "public"]
+
+concurrency:
+  group: render-wind
+  cancel-in-progress: false
+
+jobs:
+  video-master:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Download wind assets
+        run: bash scripts/download_wind_assets.sh
+      - name: Build 60s seamless window master
+        run: bash scripts/make_wind_video_master.sh
+      - name: Verify master
+        run: |
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 ambient_master_wind_60s.mp4)
+          FRAMES=$(ffprobe -v error -select_streams v:0 -count_frames \
+            -show_entries stream=nb_read_frames -of csv=p=0 ambient_master_wind_60s.mp4 | tr -d ',')
+          echo "master duration=$DUR frames=$FRAMES"
+          python3 -c "import sys; assert abs(float(sys.argv[1])-60)<0.1; assert int(sys.argv[2])==1800" "$DUR" "$FRAMES"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wind-master60
+          path: ambient_master_wind_60s.mp4
+          retention-days: 1
+          if-no-files-found: error
+
+  audio-master:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Download wind assets
+        run: bash scripts/download_wind_assets.sh
+      - name: Build 600s PCM wind audio
+        run: bash scripts/make_wind_audio_master.sh
+      - name: Verify master
+        run: |
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 audio_master_wind_600s.wav)
+          echo "audio duration=$DUR"
+          python3 -c "import sys; assert abs(float(sys.argv[1])-600)<0.1" "$DUR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wind-audio600
+          path: audio_master_wind_600s.wav
+          retention-days: 1
+          if-no-files-found: error
+
+  encodes:
+    needs: [video-master]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [plain, titled]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: wind-master60
+      - name: Encode 60s variant
+        env:
+          VARIANT: ${{ matrix.variant }}
+          RES: ${{ inputs.resolution }}
+          CRF: ${{ inputs.crf }}
+        run: |
+          set -e
+          if [ "$RES" = "4K" ]; then
+            VF="scale=3840:2160:flags=lanczos+accurate_rnd+full_chroma_int,unsharp=5:5:0.4:5:5:0.0"
+            TITLE_H=2160
+          else
+            VF="null"
+            TITLE_H=1080
+          fi
+          if [ "$VARIANT" = "titled" ]; then
+            python3 scripts/make_title_overlay.py --outdir title_frames --fps 30 \
+              --start 2 --fade-in 4 --hold 2 --fade-out 4 --height "$TITLE_H" \
+              --title "Howling Wind for Sleep" \
+              --sub "12 Hours · Coastal Cottage · No Music"
+            ffmpeg -y -v error -i ambient_master_wind_60s.mp4 \
+              -framerate 30 -i title_frames/f%04d.png \
+              -filter_complex "[0:v]${VF}[base];[base][1:v]overlay=0:0:format=auto:eof_action=pass:enable='lt(t,12.1)'[v]" \
+              -map "[v]" -an -c:v libx264 -preset veryfast -crf "$CRF" \
+              -pix_fmt yuv420p -r 30 -g 60 -keyint_min 60 -sc_threshold 0 \
+              -t 60 "enc_titled.mp4"
+          else
+            ffmpeg -y -v error -i ambient_master_wind_60s.mp4 -vf "$VF" -an \
+              -c:v libx264 -preset veryfast -crf "$CRF" -pix_fmt yuv420p -r 30 \
+              -g 60 -keyint_min 60 -sc_threshold 0 -t 60 "enc_plain.mp4"
+          fi
+          ffprobe -v error -select_streams v:0 -count_frames \
+            -show_entries stream=width,height,pix_fmt,r_frame_rate,nb_read_frames \
+            -of default=nw=1 "enc_${VARIANT}.mp4"
+          python3 -c "import sys; assert int(sys.argv[1])==1800" \
+            "$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 enc_${VARIANT}.mp4 | tr -d ',')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wind-enc-${{ matrix.variant }}
+          path: enc_${{ matrix.variant }}.mp4
+          retention-days: 1
+          if-no-files-found: error
+
+  assemble:
+    needs: [encodes, audio-master]
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          df -h .
+      - uses: actions/download-artifact@v4
+        with: { name: wind-enc-plain }
+      - uses: actions/download-artifact@v4
+        with: { name: wind-enc-titled }
+      - uses: actions/download-artifact@v4
+        with: { name: wind-audio600 }
+      - name: Assemble by copy-looping the two 60s masters
+        env:
+          HOURS: ${{ inputs.hours }}
+        run: |
+          set -euo pipefail
+          # YouTube hard limit is 12h; 12:00:01 gets removed as "too long".
+          TARGET=$(( HOURS * 3600 - 60 ))
+          LOOPS=$(( HOURS * 60 - 1 ))
+          echo "TARGET=$TARGET LOOPS=$LOOPS"
+          printf "file '%s/enc_titled.mp4'\n" "$PWD" > list.txt
+          for i in $(seq 1 $(( LOOPS - 1 ))); do echo "file '$PWD/enc_plain.mp4'" >> list.txt; done
+          ffmpeg -y -v error -f concat -safe 0 -i list.txt \
+            -stream_loop $(( HOURS * 6 - 1 )) -i audio_master_wind_600s.wav \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 \
+            -t "$TARGET" long.mp4
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 long.mp4)
+          echo "final duration=$DUR"
+          python3 -c "import sys; target=float(sys.argv[1]); d=float(sys.argv[2]); assert abs(d-target)<0.5, (d,target)" "$TARGET" "$DUR" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 long.mp4 \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h .
+      - name: Measure decoded AAC true peak
+        run: |
+          ffmpeg -v error -i long.mp4 -map 0:a:0 \
+            -af loudnorm=I=-18:TP=-2:LRA=11:print_format=json -f null - 2>&1 \
+            | tee decoded_loudness.txt
+          python3 -c "
+import re
+s=open('decoded_loudness.txt').read()
+tp=float(re.search(r'\"input_tp\":\s*\"([-0-9.]+)\"',s).group(1))
+print('decoded AAC true peak:',tp,'dBTP')
+assert tp <= -1.0, tp
+" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload to YouTube when render finishes
+        if: ${{ inputs.upload == 'yes' }}
+        env:
+          YOUTUBE_CLIENT_JSON: ${{ secrets.YOUTUBE_CLIENT_JSON }}
+        run: |
+          python3 scripts/upload_youtube.py --file long.mp4 \
+            --meta upload/wind_metadata.json \
+            --thumbnail assets/thumbnail_wind.jpg \
+            --privacy "${{ inputs.privacy }}" | tee upload.log
+          grep -o 'https://www.youtube.com/watch?v=[A-Za-z0-9_-]*' upload.log | head -n 1 \
+            >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Delete intermediate artifacts (nothing saved)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID/artifacts" \
+            --paginate --jq '.artifacts[].id' | while read -r id; do
+              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" || true
+            done
