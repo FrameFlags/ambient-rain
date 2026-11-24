@@ -140,8 +140,8 @@ jobs:
           if [ "$VARIANT" = "titled" ]; then
             python3 scripts/make_title_overlay.py --outdir title_frames --fps 30 \
               --start 2 --fade-in 4 --hold 2 --fade-out 4 --height "$TITLE_H" \
-              --title "Howling Wind for Sleep" \
-              --sub "12 Hours · Coastal Cottage · No Music"
+              --title "Wind Through Grass" \
+              --sub "12 Hours · Open Grassland · No Music"
             ffmpeg -y -v error -i ambient_master_wind_60s.mp4 \
               -framerate 30 -i title_frames/f%04d.png \
               -filter_complex "[0:v]${VF}[base];[base][1:v]overlay=0:0:format=auto:eof_action=pass:enable='lt(t,12.1)'[v]" \

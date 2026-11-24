@@ -38,8 +38,24 @@ fetch "sources/wind/creak_shutter.mp3" \
 fetch "sources/wind/house_room_tone.mp3" \
   "https://cdn.freesound.org/previews/641/641306_6970169-lq.mp3"
 
-# ---- video: rustic wooden window framing the sea at dusk ----------------
-fetch "footage/coastal_house/window_sea_dusk.mp4" \
-  "https://videos.pexels.com/video-files/38531723/16365472_2560_1440_120fps.mp4"
+# ---- audio: open grassy field (final creative direction) -----------------
+fetch "sources/wind/field_grass_wind.mp3" \
+  "https://cdn.freesound.org/previews/215/215414_1661766-hq.mp3"
+fetch "sources/wind/grass_rustle.mp3" \
+  "https://cdn.freesound.org/previews/146/146436_1661766-hq.mp3"
+fetch "sources/wind/grass_gusts.mp3" \
+  "https://cdn.freesound.org/previews/853/853991_3557494-hq.mp3"
+fetch "sources/wind/dry_distant_thunder.mp3" \
+  "https://cdn.freesound.org/previews/717/717845_97550-hq.mp3"
+
+# ---- video: beach grass swaying, coastal dunes ---------------------------
+fetch "footage/coastal_house/beach_grass_coast.mp4" \
+  "https://videos.pexels.com/video-files/34476963/14609072_2560_1440_25fps.mp4"
+# Wide, vast grassland to the horizon under a cloudy sky (chosen after review).
+fetch "footage/coastal_house/vast_grass_field.mp4" \
+  "https://videos.pexels.com/video-files/27379608/12129816_2560_1440_30fps.mp4"
+# Chosen after review: wide ground-level grassland view under a big sky.
+fetch "footage/coastal_house/grassland_below_sky.mp4" \
+  "https://videos.pexels.com/video-files/3881022/3881022-uhd_2560_1440_30fps.mp4"
 
 ls -lh sources/wind footage/coastal_house

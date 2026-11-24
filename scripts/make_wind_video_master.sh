@@ -4,13 +4,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-FOOTAGE="${FOOTAGE:-footage/coastal_house/window_sea_dusk.mp4}"
+FOOTAGE="${FOOTAGE:-footage/coastal_house/grassland_below_sky.mp4}"
 M="${M:-60}"          # master length in seconds
-XF="${XF:-1.5}"       # xfade bridge length
+XF="${XF:-2.5}"       # xfade bridge length (longer = gentler loop)
+SPEED="${SPEED:-2.0}" # >1 slows the footage down
 PRESET="${PRESET:-veryfast}"
 CRF="${CRF:-20}"
-DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$FOOTAGE")
-SEG=$(python3 -c "print(float('$DUR'))")
+RAW=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$FOOTAGE")
+SEG=$(python3 -c "print(round(float('$RAW')*$SPEED,3))")
 BRIDGE_END=$(python3 -c "print(round($SEG-$XF,3))")
 LOOP_LEN=$(python3 -c "print(round($SEG-$XF,3))")
 OUT="ambient_master_wind_${M}s.mp4"
@@ -19,7 +20,7 @@ echo "== source ${SEG}s -> ${LOOP_LEN}s seamless loop (xfade ${XF}s)"
 ffmpeg -y -nostdin -v error -threads 2 -filter_threads 1 \
   -i "$FOOTAGE" \
   -filter_complex "
-    [0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1,split=2[v2][v3];
+    [0:v]setpts=${SPEED}*PTS,fps=30,scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1,split=2[v2][v3];
     [v2]trim=start=${BRIDGE_END}:end=${SEG},setpts=PTS-STARTPTS,fps=30[tail];
     [v3]trim=start=0:end=${XF},setpts=PTS-STARTPTS,fps=30[head];
     [tail][head]xfade=transition=fade:duration=${XF}:offset=0,fps=30[bridge]
@@ -28,7 +29,7 @@ ffmpeg -y -nostdin -v error -threads 2 -filter_threads 1 \
 
 ffmpeg -y -nostdin -v error -threads 2 -filter_threads 1 \
   -i "$FOOTAGE" \
-  -vf "fps=30,trim=start=${XF}:end=${BRIDGE_END},setpts=PTS-STARTPTS,scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1" \
+  -vf "setpts=${SPEED}*PTS,fps=30,trim=start=${XF}:end=${BRIDGE_END},setpts=PTS-STARTPTS,scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1" \
   -an -threads 2 -c:v libx264 -preset $PRESET -crf 18 -pix_fmt yuv420p /tmp/_wind_mid.mp4
 
 printf "file '/tmp/_wind_bridge.mp4'\nfile '/tmp/_wind_mid.mp4'\n" > /tmp/_wind_concat.txt
@@ -36,9 +37,10 @@ ffmpeg -y -nostdin -v error -f concat -safe 0 -i /tmp/_wind_concat.txt -c copy -
 
 LOOP_FRAMES=$(ffprobe -v error -select_streams v:0 -count_frames \
   -show_entries stream=nb_read_frames -of csv=p=0 /tmp/_wind_loop.mp4 | tr -d ',')
-echo "seamless loop: ${LOOP_LEN}s / ${LOOP_FRAMES} frames"
-[[ "$LOOP_FRAMES" == "189" ]] || {
-  echo "ERROR: expected 189 loop frames, got $LOOP_FRAMES" >&2
+EXPECTED_FRAMES=$(python3 -c "print(round($LOOP_LEN*30))")
+echo "seamless loop: ${LOOP_LEN}s / ${LOOP_FRAMES} frames (expected ${EXPECTED_FRAMES})"
+[[ "$LOOP_FRAMES" == "$EXPECTED_FRAMES" ]] || {
+  echo "ERROR: expected $EXPECTED_FRAMES loop frames, got $LOOP_FRAMES" >&2
   exit 1
 }
 

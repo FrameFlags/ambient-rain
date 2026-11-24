@@ -57,8 +57,8 @@ def main():
     sub = font(SANS, 40 * S)
     small = font(SANS, 29 * S)
 
-    lines = [("Howling Wind for Sleep", title, 300 * S),
-             ("12 Hours Coastal Cottage", title, 430 * S),
+    lines = [("Wind Through Grass", title, 300 * S),
+             ("12 Hours Open Grassland", title, 430 * S),
              ("(No Music)", sub, 575 * S)]
     for text, fnt, y in lines:
         bb = d.textbbox((0, 0), text, font=fnt)

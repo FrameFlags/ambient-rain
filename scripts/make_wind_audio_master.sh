@@ -4,9 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VARIANT="${VARIANT:-sheltered}"
+VARIANT="${VARIANT:-grass_gentle}"
 MINUTES="${MINUTES:-10}"
-python3 scripts/make_wind_mix.py --minutes "$MINUTES" --variant "$VARIANT" \
+MIX_SCRIPT="${MIX_SCRIPT:-scripts/make_field_mix.py}"
+python3 "$MIX_SCRIPT" --minutes "$MINUTES" --variant "$VARIANT" \
   --out sources/wind/_mix_raw.wav
 ffmpeg -y -v error -i sources/wind/_mix_raw.wav -af "lowpass=f=18000" -c:a pcm_f32le /tmp/_wind_eq.wav
 # loudnorm is used here only to MEASURE true peak; the dynamics are left alone
