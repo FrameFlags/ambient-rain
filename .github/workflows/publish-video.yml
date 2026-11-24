@@ -1,0 +1,37 @@
+name: Change video visibility (explicitly requested)
+
+# One-shot helper. Only run this when the channel owner explicitly asks to
+# publish / unlist / re-private an existing video.
+on:
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: "YouTube video ID"
+        required: true
+        type: string
+      privacy:
+        description: "New visibility"
+        required: true
+        default: "public"
+        type: choice
+        options: ["public", "unlisted", "private"]
+
+jobs:
+  set-privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Update visibility
+        env:
+          YOUTUBE_CLIENT_JSON: ${{ secrets.YOUTUBE_CLIENT_JSON }}
+        run: |
+          python3 scripts/set_privacy.py \
+            --video-id "${{ inputs.video_id }}" \
+            --privacy "${{ inputs.privacy }}" | tee -a "$GITHUB_STEP_SUMMARY"
