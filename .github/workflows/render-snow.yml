@@ -217,13 +217,13 @@ jobs:
       - name: Measure decoded AAC true peak
         run: |
           set -euo pipefail
-          ffmpeg -v error -i long.mp4 -map 0:a:0 \
+          ffmpeg -hide_banner -nostats -i long.mp4 -map 0:a:0 \
             -af loudnorm=I=-18:TP=-2:LRA=11:print_format=json -f null - 2>&1 \
             | tee decoded_loudness.txt
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import re
           s = open('decoded_loudness.txt').read()
-          tp = float(re.search(r'"input_tp":\s*"([-0-9.]+)"', s).group(1))
+          tp = float(re.search(r'"input_tp"\s*:\s*"([^"]+)"', s).group(1))
           print('decoded AAC true peak:', tp, 'dBTP')
           assert tp <= -1.0, tp
           PY
