@@ -32,6 +32,7 @@ jobs:
         env:
           YOUTUBE_CLIENT_JSON: ${{ secrets.YOUTUBE_CLIENT_JSON }}
         run: |
+          set -euo pipefail
           python3 scripts/set_privacy.py \
             --video-id "${{ inputs.video_id }}" \
             --privacy "${{ inputs.privacy }}" | tee -a "$GITHUB_STEP_SUMMARY"
