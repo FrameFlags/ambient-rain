@@ -17,7 +17,7 @@ on:
       airport:
         description: "ICAO airport for the night city-lights scene"
         required: true
-        default: "RJTT"
+        default: "KSFO"
         type: string
 
 jobs:

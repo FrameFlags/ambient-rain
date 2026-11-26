@@ -63,12 +63,12 @@ fgfs "${FG_ARGS[@]}" \
   --disable-panel --disable-hud --disable-mouse-pointer --disable-fullscreen \
   --disable-sound --disable-ai-traffic --disable-random-buildings \
   --disable-random-objects --disable-random-vegetation \
-  --disable-real-weather-fetch --disable-splash-screen \
+  --disable-real-weather-fetch --disable-terrasync --disable-splash-screen \
   "--httpd=$HTTP_PORT" "--telnet=$TELNET_PORT" >"$OUT/fgfs.log" 2>&1 &
 FG_PID=$!
 
-echo "== waiting for scenery/FDM (25s)"
-sleep 25
+echo "== waiting for scenery/FDM (120s)"
+sleep 120
 
 python3 - "$TELNET_PORT" "$VIEW" <<'PY'
 import socket, sys
