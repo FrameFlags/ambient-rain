@@ -38,7 +38,7 @@ if [ -d "$FG_ROOT" ]; then
   FG_ARGS+=("--fg-root=$FG_ROOT" "--fg-aircraft=$FG_ROOT/Aircraft")
   echo "FG_ROOT=$FG_ROOT aircraft dir entries: $(find "$FG_ROOT/Aircraft" -maxdepth 1 -type d 2>/dev/null | wc -l)"
 fi
-SETFILE=$(find "$FG_ROOT/Aircraft" -maxdepth 3 -name "$AIRCRAFT-set.xml" 2>/dev/null | head -1 || true)
+SETFILE=$(find "$FG_ROOT" -name "$AIRCRAFT-set.xml" 2>/dev/null | head -1 || true)
 if [ -n "$SETFILE" ]; then
   echo "aircraft set file: $SETFILE"
   AC_ARG="--aircraft=$SETFILE"
