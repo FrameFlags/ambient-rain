@@ -11,7 +11,7 @@ HEADING="${HEADING:-330}"
 ALTITUDE="${ALTITUDE:-35000}"
 VIEW="${VIEW:-109}"
 FPS="${FPS:-15}"
-GEOMETRY="${GEOMETRY:-1280x720}"
+GEOMETRY="${GEOMETRY:-960x540}"
 HTTP_PORT="${HTTP_PORT:-8080}"
 TELNET_PORT="${TELNET_PORT:-5500}"
 
@@ -63,7 +63,7 @@ fgfs "${FG_ARGS[@]}" \
   --disable-panel --disable-hud --disable-mouse-pointer --disable-fullscreen \
   --disable-sound --disable-ai-traffic --disable-random-buildings \
   --disable-random-objects --disable-random-vegetation \
-  --disable-real-weather-fetch --disable-splash-screen \
+  --disable-real-weather-fetch --disable-clouds3d --disable-splash-screen \
   "--httpd=$HTTP_PORT" "--telnet=$TELNET_PORT" >"$OUT/fgfs.log" 2>&1 &
 FG_PID=$!
 
@@ -73,8 +73,8 @@ READY=0
 for i in $(seq 1 60); do
   SZ=0
   if curl -fsS --max-time 15 --connect-timeout 5 \
-      "http://localhost:${HTTP_PORT}/screenshot?type=png" -o "$OUT/probe.png" 2>/dev/null; then
-    SZ=$(stat -c %s "$OUT/probe.png" 2>/dev/null || stat -f %z "$OUT/probe.png" 2>/dev/null || echo 0)
+      "http://localhost:${HTTP_PORT}/screenshot?type=jpg" -o "$OUT/probe.jpg" 2>/dev/null; then
+    SZ=$(stat -c %s "$OUT/probe.jpg" 2>/dev/null || stat -f %z "$OUT/probe.jpg" 2>/dev/null || echo 0)
   fi
   echo "  probe $i: ${SZ} bytes"
   if [ "${SZ:-0}" -gt 10000 ]; then READY=1; break; fi
@@ -117,13 +117,13 @@ if [ -z "$VIDEO" ]; then
   START=$(date +%s)
   i=0
   while [ $(( $(date +%s) - START )) -lt "$DURATION" ]; do
-    if curl -fsS --max-time 3 --connect-timeout 2 "http://localhost:${HTTP_PORT}/screenshot?type=png" \
-      -o "$OUT/frames/f$(printf '%06d' "$i").png" 2>/dev/null; then i=$((i + 1)); fi
+    if curl -fsS --max-time 3 --connect-timeout 2 "http://localhost:${HTTP_PORT}/screenshot?type=jpg" \
+      -o "$OUT/frames/f$(printf '%06d' "$i").jpg" 2>/dev/null; then i=$((i + 1)); fi
     sleep 0.1
   done
   echo "== captured $i frames"
   [ "$i" -gt 0 ] || { echo "no frames captured" >&2; exit 1; }
-  ffmpeg -y -v error -start_number 0 -framerate "$FPS" -i "$OUT/frames/f%06d.png" \
+  ffmpeg -y -v error -start_number 0 -framerate "$FPS" -i "$OUT/frames/f%06d.jpg" \
     -c:v libx264 -preset ultrafast -crf 24 -pix_fmt yuv420p "$OUT/outside.mp4"
 else
   echo "== native video: $VIDEO"

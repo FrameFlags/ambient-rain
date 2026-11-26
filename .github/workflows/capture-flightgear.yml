@@ -57,6 +57,7 @@ jobs:
           AIRCRAFT: c172p
           FG_AIRCRAFT: ""
           ALTITUDE: "9000"
+          GEOMETRY: "960x540"
         run: bash scripts/capture_flightgear.sh
       - name: FlightGear log
         if: always()
@@ -72,6 +73,8 @@ jobs:
           path: |
             /tmp/fgcapture/outside.mp4
             /tmp/fgcapture/fgfs.log
-            /tmp/fgcapture/frames/f000001.png
+            /tmp/fgcapture/probe.jpg
+            /tmp/fgcapture/frames/f000000.jpg
+            /tmp/fgcapture/frames/f000001.jpg
           retention-days: 1
           if-no-files-found: warn
