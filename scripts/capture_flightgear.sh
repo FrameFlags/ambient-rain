@@ -31,8 +31,12 @@ else
   trap 'kill "$FG_PID" 2>/dev/null || true' EXIT
 fi
 
+FG_ROOT="${FG_ROOT:-/usr/share/games/flightgear}"
+FG_ARGS=()
+if [ -d "$FG_ROOT" ]; then FG_ARGS+=("--fg-root=$FG_ROOT"); fi
+
 echo "== launching FlightGear: $AIRCRAFT at $AIRPORT, view $VIEW, $GEOMETRY"
-fgfs \
+fgfs "${FG_ARGS[@]}" \
   "--aircraft=$AIRCRAFT" "--airport=$AIRPORT" --in-air \
   "--altitude=$ALTITUDE" "--heading=$HEADING" --timeofday=dusk \
   "--geometry=$GEOMETRY" \
