@@ -54,13 +54,13 @@ jobs:
           DURATION: ${{ inputs.duration }}
           VIEW: ${{ inputs.view }}
           AIRPORT: ${{ inputs.airport }}
-          AIRCRAFT: c172p
+          AIRCRAFT: ufo
           FG_AIRCRAFT: ""
           ALTITUDE: "9000"
           GEOMETRY: "960x540"
           SCAN_VIEWS: "1"
-          VIEW_START: "100"
-          VIEW_END: "115"
+          VIEW_START: "0"
+          VIEW_END: "12"
         run: bash scripts/capture_flightgear.sh
       - name: FlightGear log
         if: always()
