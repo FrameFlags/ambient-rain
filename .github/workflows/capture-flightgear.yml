@@ -10,7 +10,7 @@ on:
         type: choice
         options: ["15", "30", "60"]
       view:
-        description: "FlightGear view number (use the MD90 wing/cabin view number)"
+        description: "FlightGear view number (use the Bae146-200 wing/cabin view number)"
         required: true
         default: "109"
         type: string
@@ -36,9 +36,9 @@ jobs:
         run: |
           find /usr/share -path '*Aircraft*' -name '*-set.xml' 2>/dev/null | sed 's#.*/##' | sort | head -80
           echo "== matches =="
-          find /usr/share -path '*Aircraft*' -iname '*MD90*' 2>/dev/null | head -30
-          F=$(find /usr/share/games/flightgear/Aircraft -name 'MD90-set.xml' 2>/dev/null | head -1)
-          echo "MD90 set file: $F"
+          find /usr/share -path '*Aircraft*' -iname '*Bae146*' 2>/dev/null | head -30
+          F=$(find /usr/share/games/flightgear/Aircraft -name 'Bae146-200-set.xml' 2>/dev/null | head -1)
+          echo "Bae146 set file: $F"
           if [ -n "$F" ]; then grep -n -E '<view n=|<name>' "$F" | head -60 || true; fi
       - name: Capture
         env:
