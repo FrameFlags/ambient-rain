@@ -56,7 +56,9 @@ jobs:
           AIRPORT: ${{ inputs.airport }}
           AIRCRAFT: ufo
           FG_AIRCRAFT: ""
-          ALTITUDE: "6000"
+          ALTITUDE: "3000"
+          SPEED: "4"
+          HEADING: "90"
           GEOMETRY: "960x540"
           SCAN_VIEWS: "0"
         run: bash scripts/capture_flightgear.sh
