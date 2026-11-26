@@ -40,15 +40,14 @@ if [ -d "$FG_ROOT" ]; then
 fi
 SETFILE=$(find "$FG_ROOT" -name "$AIRCRAFT-set.xml" 2>/dev/null | head -1 || true)
 if [ -n "$SETFILE" ]; then
-  echo "aircraft set file: $SETFILE"
-  AC_ARG="--aircraft=$SETFILE"
-else
-  AC_ARG="--aircraft=$AIRCRAFT"
+  ACROOT=$(dirname "$(dirname "$SETFILE")")
+  echo "aircraft set file: $SETFILE ; aircraft root: $ACROOT"
+  FG_ARGS+=("--fg-aircraft=$ACROOT")
 fi
 
 echo "== launching FlightGear: $AIRCRAFT at $AIRPORT, view $VIEW, $GEOMETRY"
 fgfs "${FG_ARGS[@]}" \
-  "$AC_ARG" "--airport=$AIRPORT" --in-air \
+  "--aircraft=$AIRCRAFT" "--airport=$AIRPORT" --in-air \
   "--altitude=$ALTITUDE" "--heading=$HEADING" --timeofday=dusk \
   "--geometry=$GEOMETRY" \
   --disable-panel --disable-hud --disable-mouse-pointer --disable-fullscreen \
