@@ -26,6 +26,14 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Cache FlightGear downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            /var/cache/apt/archives
+            /var/lib/apt/lists
+            /usr/share/games/flightgear
+          key: flightgear-full-v1
       - name: Install FlightGear with full data
         run: |
           set -euo pipefail
