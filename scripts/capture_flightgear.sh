@@ -63,10 +63,11 @@ fgfs "${FG_ARGS[@]}" \
   --disable-panel --disable-hud --disable-mouse-pointer --disable-fullscreen \
   --disable-sound --disable-ai-traffic --disable-random-buildings \
   --disable-random-objects --disable-random-vegetation \
-  --disable-real-weather-fetch --disable-terrasync --disable-splash-screen \
+  --disable-real-weather-fetch --disable-splash-screen \
   "--httpd=$HTTP_PORT" "--telnet=$TELNET_PORT" >"$OUT/fgfs.log" 2>&1 &
 FG_PID=$!
 
+echo "== httpd diagnostic: $(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 --connect-timeout 5 http://localhost:${HTTP_PORT}/screenshot?type=png 2>&1 || true)"
 echo "== waiting for rendered scenery (probe screenshot every 10s, up to 10 min)"
 READY=0
 for i in $(seq 1 60); do

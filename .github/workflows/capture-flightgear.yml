@@ -10,14 +10,14 @@ on:
         type: choice
         options: ["15", "30", "60"]
       view:
-        description: "FlightGear view number (0 = pilot view; camera is turned sideways by the script)"
+        description: "FlightGear view number (108 = A320 Right Mid View over the wing)"
         required: true
-        default: "0"
+        default: "108"
         type: string
       airport:
         description: "ICAO airport for the night city-lights scene"
         required: true
-        default: "KSFO"
+        default: "RJTT"
         type: string
 
 jobs:
@@ -54,9 +54,9 @@ jobs:
           DURATION: ${{ inputs.duration }}
           VIEW: ${{ inputs.view }}
           AIRPORT: ${{ inputs.airport }}
-          AIRCRAFT: c172p
-          FG_AIRCRAFT: ""
-          ALTITUDE: "9000"
+          AIRCRAFT: A320-200-CFM
+          FG_AIRCRAFT: /tmp/A320-family
+          ALTITUDE: "35000"
         run: bash scripts/capture_flightgear.sh
       - name: FlightGear log
         if: always()
