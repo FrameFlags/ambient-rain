@@ -1,0 +1,82 @@
+name: Render flight-simulation sleep video (cloud only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "10 = pilot, 719 = full 11:59:00"
+        required: true
+        default: "10"
+        type: choice
+        options: ["10", "719"]
+      upload:
+        description: "Upload to YouTube when render finishes"
+        required: true
+        default: "no"
+        type: choice
+        options: ["no", "yes"]
+      privacy:
+        description: "Visibility if uploading (private first, always)"
+        required: true
+        default: "private"
+        type: choice
+        options: ["private", "unlisted", "public"]
+
+concurrency:
+  group: render-flight
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          df -h .
+      - name: Assemble long video
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          set -e
+          TARGET=$(( MINUTES * 60 ))
+          bash scripts/make_flight_long.sh "$TARGET" flight_long.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=nw=1 flight_long.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Assert full-length file size
+        if: ${{ inputs.minutes == '719' }}
+        run: |
+          set -e
+          SIZE=$(stat -c %s flight_long.mp4)
+          echo "size=$SIZE bytes"
+          [ "$SIZE" -gt 5000000000 ] || { echo "file under 5GB" >&2; exit 1; }
+          df -h .
+      - name: Upload pilot review artifact
+        if: ${{ inputs.minutes == '10' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: flight-10min-pilot
+          path: flight_long.mp4
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload to YouTube (owner only)
+        if: ${{ inputs.upload == 'yes' && github.actor == github.repository_owner }}
+        env:
+          YOUTUBE_CLIENT_JSON: ${{ secrets.YOUTUBE_CLIENT_JSON }}
+        run: |
+          python3 scripts/upload_youtube.py --file flight_long.mp4 \
+            --meta upload/metadata_flight.json \
+            --thumbnail assets/thumbnail_flight.jpg \
+            --privacy "${{ inputs.privacy }}" | tee upload.log
+          grep -o 'https://www.youtube.com/watch?v=[A-Za-z0-9_-]*' upload.log | head -n 1 \
+            >> "$GITHUB_STEP_SUMMARY" || true

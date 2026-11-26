@@ -23,6 +23,9 @@ intro.mp4
 # Generated thumbnails are small committed source assets (like the other thumbs).
 !assets/thumbnail_wind.jpg
 !assets/thumbnail_snow.jpg
+!assets/thumbnail_flight.jpg
+!sources/flight/flight_master_60s.mp4
+!sources/flight/flight_hybrid_60s.wav
 
 # Two chosen audio sources ship with the repo so CI can render without
 # scraping Freesound (previews are public but rate-limited).
