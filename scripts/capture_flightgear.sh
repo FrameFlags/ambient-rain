@@ -66,13 +66,25 @@ fgfs "${FG_ARGS[@]}" \
   --disable-real-weather-fetch --disable-terrasync --disable-splash-screen \
   "--httpd=$HTTP_PORT" "--telnet=$TELNET_PORT" \
   "--prop:/sim/paths/screenshot-dir=$OUT" \
+  "--prop:/sim/video/directory=$OUT" \
   --prop:/sim/video/container=mkv --prop:/sim/video/codec=libx265 \
   --prop:/sim/video/quality=0.75 --prop:/sim/video/speed=1.0 \
   >"$OUT/fgfs.log" 2>&1 &
 FG_PID=$!
 
-echo "== waiting for scenery/FDM (120s)"
-sleep 120
+echo "== waiting for rendered scenery (probe screenshot every 10s, up to 10 min)"
+READY=0
+for i in $(seq 1 60); do
+  SZ=0
+  if curl -fsS --max-time 15 --connect-timeout 5 \
+      "http://localhost:${HTTP_PORT}/screenshot?type=png" -o "$OUT/probe.png" 2>/dev/null; then
+    SZ=$(stat -c %s "$OUT/probe.png" 2>/dev/null || stat -f %z "$OUT/probe.png" 2>/dev/null || echo 0)
+  fi
+  echo "  probe $i: ${SZ} bytes"
+  if [ "${SZ:-0}" -gt 10000 ]; then READY=1; break; fi
+  sleep 10
+done
+if [ "$READY" -ne 1 ]; then echo "FlightGear never rendered scenery" >&2; exit 1; fi
 
 # Native real-time encoder: far faster than per-frame HTTP screenshots.
 python3 - "$TELNET_PORT" "$VIEW" "$DURATION" <<'PY'
@@ -84,7 +96,7 @@ try:
     for cmd in [
         f"set /sim/current-view/view-number-raw {view}",
         "set /sim/current-view/field-of-view 70",
-        "run video-start name=windowseat.mkv",
+        "run video-start",
     ]:
         f.write(cmd + "\n")
         f.flush()
@@ -101,7 +113,7 @@ except OSError as e:
     print("telnet unavailable:", e)
 PY
 
-VIDEO=$(find "$OUT" -maxdepth 2 -name 'windowseat.mkv' -o -name 'fgvideo-*.mkv' 2>/dev/null | head -1 || true)
+VIDEO=$(find "$OUT" -maxdepth 2 -name '*.mkv' 2>/dev/null | head -1 || true)
 if [ -z "$VIDEO" ]; then
   echo "native video not produced; falling back to HTTP screenshots" >&2
   mkdir -p "$OUT/frames"
