@@ -20,6 +20,12 @@ export DISPLAY="${DISPLAY:-:99}"
 if command -v Xvfb >/dev/null 2>&1; then
   Xvfb "$DISPLAY" -screen 0 "${GEOMETRY}x24" >/tmp/fg_xvfb.log 2>&1 &
   XVFB_PID=$!
+  sleep 3
+  if ! kill -0 "$XVFB_PID" 2>/dev/null; then
+    echo "ERROR: Xvfb failed to start" >&2
+    cat /tmp/fg_xvfb.log >&2 || true
+    exit 1
+  fi
   trap 'kill "$FG_PID" "$XVFB_PID" 2>/dev/null || true' EXIT
 else
   trap 'kill "$FG_PID" 2>/dev/null || true' EXIT
