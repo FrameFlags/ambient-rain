@@ -32,6 +32,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq flightgear flightgear-data-all xvfb curl ffmpeg
           fgfs --version | head -3 || true
+      - name: Discover installed aircraft
+        run: |
+          find /usr/share -path '*Aircraft*' -name '*-set.xml' 2>/dev/null | sed 's#.*/##' | sort | head -80
+          echo "== matches =="
+          find /usr/share -path '*Aircraft*' -iname '*777*' 2>/dev/null | head -30
       - name: Capture
         env:
           DURATION: ${{ inputs.duration }}
