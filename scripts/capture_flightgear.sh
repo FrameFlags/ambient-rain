@@ -35,14 +35,24 @@ FG_ROOT="${FG_ROOT:-/usr/share/games/flightgear}"
 export FG_ROOT
 FG_ARGS=()
 if [ -d "$FG_ROOT" ]; then
-  FG_ARGS+=("--fg-root=$FG_ROOT" "--fg-aircraft=$FG_ROOT/Aircraft")
-  echo "FG_ROOT=$FG_ROOT aircraft dir entries: $(find "$FG_ROOT/Aircraft" -maxdepth 1 -type d 2>/dev/null | wc -l)"
+  FG_ARGS+=("--fg-root=$FG_ROOT")
 fi
-SETFILE=$(find "$FG_ROOT" -name "$AIRCRAFT-set.xml" 2>/dev/null | head -1 || true)
+# FG_AIRCRAFT wins when an add-on aircraft (e.g. A320-family) is supplied.
+SEARCH_ROOTS=("$FG_ROOT")
+if [ -n "${FG_AIRCRAFT:-}" ] && [ -d "$FG_AIRCRAFT" ]; then
+  SEARCH_ROOTS=("$FG_AIRCRAFT" "${SEARCH_ROOTS[@]}")
+fi
+SETFILE=""
+for ROOT in "${SEARCH_ROOTS[@]}"; do
+  SETFILE=$(find "$ROOT" -name "$AIRCRAFT-set.xml" 2>/dev/null | head -1 || true)
+  [ -n "$SETFILE" ] && break
+done
 if [ -n "$SETFILE" ]; then
   ACROOT=$(dirname "$(dirname "$SETFILE")")
   echo "aircraft set file: $SETFILE ; aircraft root: $ACROOT"
   FG_ARGS+=("--fg-aircraft=$ACROOT")
+elif [ -d "$FG_ROOT/Aircraft" ]; then
+  FG_ARGS+=("--fg-aircraft=$FG_ROOT/Aircraft")
 fi
 
 echo "== launching FlightGear: $AIRCRAFT at $AIRPORT, view $VIEW, $GEOMETRY"

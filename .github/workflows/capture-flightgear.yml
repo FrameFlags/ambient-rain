@@ -1,4 +1,4 @@
-name: Capture FlightGear window-seat test (temporary research job)
+name: Capture FlightGear window-seat test
 
 on:
   workflow_dispatch:
@@ -10,9 +10,9 @@ on:
         type: choice
         options: ["15", "30", "60"]
       view:
-        description: "FlightGear view number (use the Bae146-200 wing/cabin view number)"
+        description: "FlightGear view number (108 = A320 Right Mid View over the wing)"
         required: true
-        default: "109"
+        default: "108"
         type: string
       airport:
         description: "ICAO airport for the night city-lights scene"
@@ -23,28 +23,31 @@ on:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Install FlightGear and tools
+      - name: Install FlightGear with full data
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq flightgear flightgear-data-base flightgear-data-models xvfb libxcb-cursor0 curl ffmpeg
+          sudo apt-get install -y -qq flightgear flightgear-data-all xvfb libxcb-cursor0 curl ffmpeg git
           fgfs --version | head -3 || true
-      - name: Discover installed aircraft
+      - name: Install A320-family aircraft
         run: |
-          find /usr/share -path '*Aircraft*' -name '*-set.xml' 2>/dev/null | sed 's#.*/##' | sort | head -80
-          echo "== matches =="
-          find /usr/share -path '*Aircraft*' -iname '*Bae146*' 2>/dev/null | head -30
-          F=$(find /usr/share/games/flightgear/Aircraft -name 'Bae146-200-set.xml' 2>/dev/null | head -1)
-          echo "Bae146 set file: $F"
-          if [ -n "$F" ]; then grep -n -E '<view n=|<name>' "$F" | head -60 || true; fi
+          set -euo pipefail
+          git clone --depth 1 https://github.com/legoboyvdlp/A320-family.git /tmp/A320-family
+          ls /tmp/A320-family/A320-200-CFM-set.xml
+      - name: Discover views
+        run: |
+          F=/tmp/A320-family/A320-200-CFM-set.xml
+          grep -n -E '<view n=|<name>' "$F" | head -80 || true
       - name: Capture
         env:
           DURATION: ${{ inputs.duration }}
           VIEW: ${{ inputs.view }}
           AIRPORT: ${{ inputs.airport }}
+          AIRCRAFT: A320-200-CFM
+          FG_AIRCRAFT: /tmp/A320-family
         run: bash scripts/capture_flightgear.sh
       - name: FlightGear log
         if: always()
