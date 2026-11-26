@@ -96,6 +96,7 @@ try:
     for cmd in [
         f"set /sim/current-view/view-number-raw {view}",
         "set /sim/current-view/field-of-view 70",
+    "set /sim/current-view/heading-offset-deg 90",
         "run video-start",
     ]:
         f.write(cmd + "\n")
