@@ -64,12 +64,7 @@ fgfs "${FG_ARGS[@]}" \
   --disable-sound --disable-ai-traffic --disable-random-buildings \
   --disable-random-objects --disable-random-vegetation \
   --disable-real-weather-fetch --disable-terrasync --disable-splash-screen \
-  "--httpd=$HTTP_PORT" "--telnet=$TELNET_PORT" \
-  "--prop:/sim/paths/screenshot-dir=$OUT" \
-  "--prop:/sim/video/directory=$OUT" \
-  --prop:/sim/video/container=mkv --prop:/sim/video/codec=libx265 \
-  --prop:/sim/video/quality=0.75 --prop:/sim/video/speed=1.0 \
-  >"$OUT/fgfs.log" 2>&1 &
+  "--httpd=$HTTP_PORT" "--telnet=$TELNET_PORT" >"$OUT/fgfs.log" 2>&1 &
 FG_PID=$!
 
 echo "== waiting for rendered scenery (probe screenshot every 10s, up to 10 min)"
