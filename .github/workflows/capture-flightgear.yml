@@ -59,6 +59,8 @@ jobs:
           ALTITUDE: "9000"
           GEOMETRY: "960x540"
           SCAN_VIEWS: "1"
+          VIEW_START: "100"
+          VIEW_END: "115"
         run: bash scripts/capture_flightgear.sh
       - name: FlightGear log
         if: always()

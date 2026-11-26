@@ -13,7 +13,9 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 s = socket.create_connection(("localhost", PORT), timeout=10)
 f = s.makefile("rw")
-for v in range(0, 13):
+START=int(os.environ.get("VIEW_START","0"))
+END=int(os.environ.get("VIEW_END","12"))
+for v in range(START, END + 1):
     f.write(f"set /sim/current-view/view-number-raw {v}\n")
     f.flush()
     time.sleep(2)
