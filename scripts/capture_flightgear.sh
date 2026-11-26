@@ -84,7 +84,7 @@ if [ "$READY" -ne 1 ]; then echo "FlightGear never rendered scenery" >&2; exit 1
 
 if [ "${SCAN_VIEWS:-0}" = "1" ]; then
   echo "== scanning view numbers"
-  OUT="$OUT" TELNET_PORT="$TELNET_PORT" HTTP_PORT="$HTTP_PORT" python3 scripts/scan_fg_views.py
+  OUT="$OUT/views" TELNET_PORT="$TELNET_PORT" HTTP_PORT="$HTTP_PORT" python3 scripts/scan_fg_views.py
 fi
 
 # Native real-time encoder: far faster than per-frame HTTP screenshots.
