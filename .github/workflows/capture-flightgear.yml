@@ -1,0 +1,46 @@
+name: Capture FlightGear window-seat test (temporary research job)
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: "Capture length in seconds"
+        required: true
+        default: "30"
+        type: choice
+        options: ["15", "30", "60"]
+      view:
+        description: "FlightGear view number (109 = 777 left wing view)"
+        required: true
+        default: "109"
+        type: string
+      airport:
+        description: "ICAO airport for the night city-lights scene"
+        required: true
+        default: "RJTT"
+        type: string
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FlightGear and tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flightgear flightgear-data xvfb curl ffmpeg
+          fgfs --version | head -3 || true
+      - name: Capture
+        env:
+          DURATION: ${{ inputs.duration }}
+          VIEW: ${{ inputs.view }}
+          AIRPORT: ${{ inputs.airport }}
+        run: bash scripts/capture_flightgear.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flightgear-test
+          path: /tmp/fgcapture/outside.mp4
+          retention-days: 1
+          if-no-files-found: error
