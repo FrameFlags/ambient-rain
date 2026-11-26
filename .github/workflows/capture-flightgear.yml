@@ -10,7 +10,7 @@ on:
         type: choice
         options: ["15", "30", "60"]
       view:
-        description: "FlightGear view number (109 = 777 left wing view)"
+        description: "FlightGear view number (use the 767 wing/cabin view number)"
         required: true
         default: "109"
         type: string
@@ -36,7 +36,10 @@ jobs:
         run: |
           find /usr/share -path '*Aircraft*' -name '*-set.xml' 2>/dev/null | sed 's#.*/##' | sort | head -80
           echo "== matches =="
-          find /usr/share -path '*Aircraft*' -iname '*777*' 2>/dev/null | head -30
+          find /usr/share -path '*Aircraft*' -iname '*767*' 2>/dev/null | head -30
+          F=$(find /usr/share/games/flightgear/Aircraft -name '767-set.xml' 2>/dev/null | head -1)
+          echo "767 set file: $F"
+          if [ -n "$F" ]; then grep -n -E '<view n=|<name>' "$F" | head -60 || true; fi
       - name: Capture
         env:
           DURATION: ${{ inputs.duration }}
