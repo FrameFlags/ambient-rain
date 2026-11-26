@@ -79,7 +79,7 @@ echo "== capturing $DURATION s at ${FPS} fps"
 START=$(date +%s)
 i=0
 while [ $(( $(date +%s) - START )) -lt "$DURATION" ]; do
-  curl -fsS "http://localhost:${HTTP_PORT}/screenshot?type=png" \
+  curl -fsS --max-time 3 --connect-timeout 2 "http://localhost:${HTTP_PORT}/screenshot?type=png" \
     -o "$OUT/frames/f$(printf '%06d' "$i").png" 2>/dev/null || true
   i=$((i + 1))
   sleep "$(python3 -c "print(1.0/${FPS})")"
