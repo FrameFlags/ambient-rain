@@ -38,9 +38,20 @@ jobs:
           VIEW: ${{ inputs.view }}
           AIRPORT: ${{ inputs.airport }}
         run: bash scripts/capture_flightgear.sh
+      - name: FlightGear log
+        if: always()
+        run: |
+          echo "== fgfs.log =="
+          tail -80 /tmp/fgcapture/fgfs.log 2>/dev/null || true
+          echo "== frame count =="
+          find /tmp/fgcapture/frames -type f 2>/dev/null | wc -l || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: flightgear-test
-          path: /tmp/fgcapture/outside.mp4
+          path: |
+            /tmp/fgcapture/outside.mp4
+            /tmp/fgcapture/fgfs.log
+            /tmp/fgcapture/frames/f000001.png
           retention-days: 1
-          if-no-files-found: error
+          if-no-files-found: warn
