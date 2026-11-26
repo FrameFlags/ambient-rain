@@ -64,38 +64,61 @@ fgfs "${FG_ARGS[@]}" \
   --disable-sound --disable-ai-traffic --disable-random-buildings \
   --disable-random-objects --disable-random-vegetation \
   --disable-real-weather-fetch --disable-terrasync --disable-splash-screen \
-  "--httpd=$HTTP_PORT" "--telnet=$TELNET_PORT" >"$OUT/fgfs.log" 2>&1 &
+  "--httpd=$HTTP_PORT" "--telnet=$TELNET_PORT" \
+  "--prop:/sim/paths/screenshot-dir=$OUT" \
+  --prop:/sim/video/container=mkv --prop:/sim/video/codec=libx265 \
+  --prop:/sim/video/quality=0.75 --prop:/sim/video/speed=1.0 \
+  >"$OUT/fgfs.log" 2>&1 &
 FG_PID=$!
 
 echo "== waiting for scenery/FDM (120s)"
 sleep 120
 
-python3 - "$TELNET_PORT" "$VIEW" <<'PY'
-import socket, sys
-port, view = int(sys.argv[1]), sys.argv[2]
+# Native real-time encoder: far faster than per-frame HTTP screenshots.
+python3 - "$TELNET_PORT" "$VIEW" "$DURATION" <<'PY'
+import socket, sys, time
+port, view, duration = int(sys.argv[1]), sys.argv[2], int(sys.argv[3])
 try:
-    s = socket.create_connection(("localhost", port), timeout=5)
+    s = socket.create_connection(("localhost", port), timeout=10)
     f = s.makefile("rw")
-    f.write(f"set /sim/current-view/view-number-raw {view}\n")
-    f.write("set /sim/current-view/field-of-view 70\n")
+    for cmd in [
+        f"set /sim/current-view/view-number-raw {view}",
+        "set /sim/current-view/field-of-view 70",
+        "run video-start name=windowseat.mkv",
+    ]:
+        f.write(cmd + "\n")
+        f.flush()
+        print("telnet >", cmd)
+        time.sleep(0.5)
+    print("recording for", duration, "seconds")
+    time.sleep(duration)
+    f.write("run video-stop\n")
     f.flush()
-    print("view set to", view)
+    print("telnet > run video-stop")
+    time.sleep(3)
     s.close()
 except OSError as e:
-    print("telnet unavailable, using default view:", e)
+    print("telnet unavailable:", e)
 PY
 
-echo "== capturing $DURATION s at ${FPS} fps"
-START=$(date +%s)
-i=0
-while [ $(( $(date +%s) - START )) -lt "$DURATION" ]; do
-  curl -fsS --max-time 3 --connect-timeout 2 "http://localhost:${HTTP_PORT}/screenshot?type=png" \
-    -o "$OUT/frames/f$(printf '%06d' "$i").png" 2>/dev/null || true
-  i=$((i + 1))
-  sleep "$(python3 -c "print(1.0/${FPS})")"
-done
-
-echo "== captured $i frames"
-ffmpeg -y -v error -framerate "$FPS" -i "$OUT/frames/f%06d.png" \
-  -c:v libx264 -preset ultrafast -crf 24 -pix_fmt yuv420p "$OUT/outside.mp4"
+VIDEO=$(find "$OUT" -maxdepth 2 -name 'windowseat.mkv' -o -name 'fgvideo-*.mkv' 2>/dev/null | head -1 || true)
+if [ -z "$VIDEO" ]; then
+  echo "native video not produced; falling back to HTTP screenshots" >&2
+  mkdir -p "$OUT/frames"
+  START=$(date +%s)
+  i=0
+  while [ $(( $(date +%s) - START )) -lt "$DURATION" ]; do
+    if curl -fsS --max-time 3 --connect-timeout 2 "http://localhost:${HTTP_PORT}/screenshot?type=png" \
+      -o "$OUT/frames/f$(printf '%06d' "$i").png" 2>/dev/null; then i=$((i + 1)); fi
+    sleep 0.1
+  done
+  echo "== captured $i frames"
+  [ "$i" -gt 0 ] || { echo "no frames captured" >&2; exit 1; }
+  ffmpeg -y -v error -start_number 0 -framerate "$FPS" -i "$OUT/frames/f%06d.png" \
+    -c:v libx264 -preset ultrafast -crf 24 -pix_fmt yuv420p "$OUT/outside.mp4"
+else
+  echo "== native video: $VIDEO"
+  ffmpeg -y -v error -i "$VIDEO" -an \
+    -c:v libx264 -preset fast -crf 21 -pix_fmt yuv420p "$OUT/outside.mp4"
+fi
 ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$OUT/outside.mp4"
