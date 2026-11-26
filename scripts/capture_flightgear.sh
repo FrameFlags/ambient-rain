@@ -9,6 +9,7 @@ AIRCRAFT="${AIRCRAFT:-Bae146-200}"
 AIRPORT="${AIRPORT:-RJTT}"
 HEADING="${HEADING:-330}"
 SPEED="${SPEED:-1}"
+TIMEOFDAY="${TIMEOFDAY:-night}"
 ALTITUDE="${ALTITUDE:-35000}"
 VIEW="${VIEW:-109}"
 FPS="${FPS:-15}"
@@ -59,7 +60,7 @@ fi
 echo "== launching FlightGear: $AIRCRAFT at $AIRPORT, view $VIEW, $GEOMETRY"
 fgfs "${FG_ARGS[@]}" \
   "--aircraft=$AIRCRAFT" "--airport=$AIRPORT" --in-air \
-  "--altitude=$ALTITUDE" "--heading=$HEADING" "--speed=$SPEED" --timeofday=night \
+  "--altitude=$ALTITUDE" "--heading=$HEADING" "--speed=$SPEED" "--timeofday=$TIMEOFDAY" \
   "--geometry=$GEOMETRY" \
   --disable-panel --disable-hud --disable-mouse-pointer --disable-fullscreen \
   --disable-sound --disable-ai-traffic --disable-random-buildings \

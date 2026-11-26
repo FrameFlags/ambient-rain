@@ -58,6 +58,7 @@ jobs:
           FG_AIRCRAFT: ""
           ALTITUDE: "3000"
           SPEED: "4"
+          TIMEOFDAY: "dusk"
           HEADING: "90"
           GEOMETRY: "960x540"
           SCAN_VIEWS: "0"
