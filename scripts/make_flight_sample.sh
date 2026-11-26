@@ -12,7 +12,7 @@ ffmpeg -y -v error \
   -stream_loop -1 -i "$OUTSIDE" \
   -i "$OVERLAY" \
   -i "$AUDIO" \
-  -filter_complex "[0:v]fps=30,scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080[v0];[1:v]format=rgba[ov];[v0][ov]overlay=0:0:shortest=1[v]" \
+  -filter_complex "[0:v]crop=iw:ih-60:0:60,fps=30,scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080[v0];[1:v]format=rgba[ov];[v0][ov]overlay=0:0:shortest=1[v]" \
   -map "[v]" -map 2:a -t "$DURATION" \
   -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p \
   -c:a aac -b:a 192k -ar 48000 \

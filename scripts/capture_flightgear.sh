@@ -58,7 +58,7 @@ fi
 echo "== launching FlightGear: $AIRCRAFT at $AIRPORT, view $VIEW, $GEOMETRY"
 fgfs "${FG_ARGS[@]}" \
   "--aircraft=$AIRCRAFT" "--airport=$AIRPORT" --in-air \
-  "--altitude=$ALTITUDE" "--heading=$HEADING" --timeofday=dusk \
+  "--altitude=$ALTITUDE" "--heading=$HEADING" --timeofday=night \
   "--geometry=$GEOMETRY" \
   --disable-panel --disable-hud --disable-mouse-pointer --disable-fullscreen \
   --disable-sound --disable-ai-traffic --disable-random-buildings \

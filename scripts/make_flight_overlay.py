@@ -41,6 +41,16 @@ def main():
         md.ellipse(box, fill=0)
     wall.putalpha(Image.composite(wall.getchannel("A"), Image.new("L", (W, H), 0), mask))
 
+    # Original swept-wing silhouette seen through the windows (no copied artwork).
+    wing = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    wd = ImageDraw.Draw(wing)
+    wd.polygon([(0, 770), (520, 690), (1010, 735), (1010, 825), (0, 865)],
+               fill=(9, 11, 16, 205))
+    wd.polygon([(0, 770), (520, 690), (700, 700), (180, 800)],
+               fill=(24, 28, 36, 170))
+    wd.ellipse((560, 700, 700, 760), fill=(16, 19, 25, 200))
+    wall = Image.alpha_composite(wall, wing)
+
     # Window rims: outer bright, inner dark.
     d = ImageDraw.Draw(wall)
     for x0, y0, x1, y1 in WINDOWS:

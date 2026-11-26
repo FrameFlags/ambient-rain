@@ -17,7 +17,7 @@ on:
       airport:
         description: "ICAO airport for the night city-lights scene"
         required: true
-        default: "RJTT"
+        default: "KSFO"
         type: string
 
 jobs:
@@ -56,11 +56,9 @@ jobs:
           AIRPORT: ${{ inputs.airport }}
           AIRCRAFT: ufo
           FG_AIRCRAFT: ""
-          ALTITUDE: "9000"
+          ALTITUDE: "6000"
           GEOMETRY: "960x540"
-          SCAN_VIEWS: "1"
-          VIEW_START: "0"
-          VIEW_END: "12"
+          SCAN_VIEWS: "0"
         run: bash scripts/capture_flightgear.sh
       - name: FlightGear log
         if: always()
