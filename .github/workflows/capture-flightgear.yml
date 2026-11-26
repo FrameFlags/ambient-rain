@@ -58,6 +58,7 @@ jobs:
           FG_AIRCRAFT: ""
           ALTITUDE: "9000"
           GEOMETRY: "960x540"
+          SCAN_VIEWS: "1"
         run: bash scripts/capture_flightgear.sh
       - name: FlightGear log
         if: always()
@@ -76,5 +77,6 @@ jobs:
             /tmp/fgcapture/probe.jpg
             /tmp/fgcapture/frames/f000000.jpg
             /tmp/fgcapture/frames/f000001.jpg
+            /tmp/fgcapture/views/view_*.jpg
           retention-days: 1
           if-no-files-found: warn
