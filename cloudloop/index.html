@@ -89,16 +89,18 @@ float vscale(){
 float cloudDensity(vec3 world){
   float scale = vscale();
   vec3 q = world * vec3(scale, scale * 2.4, scale);
-  float n = fb(q, vec3(float(PX), float(PY), float(PZ)), 7.0);
-  float lo = -1.85, hi = 0.55;
-  if (uVariant == 1) { lo = -1.45; hi = 0.38; }
-  if (uVariant == 2) { lo = -0.95; hi = 0.82; }
+  vec3 per = vec3(float(PX), float(PY), float(PZ));
+  vec3 w = vec3(vn(q, per, 31.0), vn(q, per, 32.0), vn(q, per, 33.0)) - 0.5;
+  float n = fb(q + w * 0.85, per, 7.0);
+  float lo = -1.35, hi = 0.72;
+  if (uVariant == 1) { lo = -1.10; hi = 0.45; }
+  if (uVariant == 2) { lo = -0.70; hi = 0.95; }
   float band = smoothstep(lo, lo + 0.42, world.y) * (1.0 - smoothstep(hi - 0.42, hi, world.y));
-  float thresh = 0.37;
-  if (uVariant == 1) thresh = 0.34;
-  if (uVariant == 2) thresh = 0.43;
-  float d = smoothstep(thresh, thresh + 0.16, n);
-  return pow(d, 1.25) * band;
+  float thresh = 0.44;
+  if (uVariant == 1) thresh = 0.38;
+  if (uVariant == 2) thresh = 0.49;
+  float d = smoothstep(thresh, thresh + 0.085, n);
+  return pow(d, 1.7) * band;
 }
 
 vec3 sky(vec3 rd){
@@ -129,7 +131,7 @@ void main(){
       vec3 shadow = vec3(0.36, 0.44, 0.57);
       vec3 bright = vec3(0.98, 0.985, 1.0);
       vec3 cloud = mix(shadow, bright, lit);
-      float a = clamp(den * stepLen * 1.85, 0.0, 0.58);
+      float a = clamp(den * stepLen * 1.55, 0.0, 0.52);
       col = mix(col, cloud, a * trans);
       trans *= 1.0 - a;
       if (trans < 0.035) break;
