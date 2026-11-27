@@ -1,14 +1,14 @@
 # Flight video — asset register (final)
 
-Owner-selected final: **FINAL — cloud-only clip, normal speed, always-forward loop**.
+Owner-selected final: **FINAL — FlightGear open-source flight-sim cloud deck, normal speed, always-forward loop**.
 
 ## Visual
 
-- Source clip: Pexels video `30650009`, "Aerial view of clouds from airplane window".
-- URL: https://www.pexels.com/download/video/30650009/
+- Source clip: FlightGear capture with static METAR KSFO BKN020 OVC040, UFO view at 8000 ft, pitch -30.
+- URL: https://www.flightgear.org/ (GPL open-source simulator)
 - Licence: Pexels License — free for commercial and non-commercial use, no attribution required (credit given anyway in the description).
-- Local source: `sources/flight/pexels_30650009.mp4`.
-- Processing: centre 16:9 crop, scaled to 1920x1080, slight brightness/contrast lift, closest matched 4s segment (frames 1667..1787) cut at normal speed and repeated; no reverse, no dissolve, no interpolation; generated and probed entirely in GitHub Actions at the seam (no reverse playback), 60s master at 2000k.
+- Local source: `FlightGear capture generated in GitHub Actions`.
+- Processing: centre 16:9 crop, scaled to 1920x1080, slight brightness/contrast lift, 10-minute real-time FlightGear capture; menu bar cropped; closest matched frame pair found in CI; looped at normal speed with no reverse, no dissolve, no interpolation at the seam (no reverse playback), 60s master at 2000k.
 
 ## Audio
 

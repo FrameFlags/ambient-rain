@@ -10,5 +10,5 @@
     "sleep sounds",
     "no music"
   ],
-  "description": "Twelve hours of a fixed window-seat view above drifting clouds at normal flight speed. No music, no voice, no announcements.\n\nThe visual is a licensed Pexels cloud clip looped at normal speed at its closest matching frame pair — always forward, with no reverse playback and no dissolve. The audio is a custom blend of synthesized engine/cabin hum and a quiet CC0 real-cabin texture.\n\nCredits:\nFootage — Pexels video 30650009, Pexels License (free use): https://www.pexels.com/download/video/30650009/\nCabin texture — Freesound 868889 by SMKoski02, CC0.\n\n#FlightSounds #SleepSounds #NoMusic"
+  "description": "Twelve hours of a smooth window-seat flight above a broken cloud deck at normal speed, with steady cabin ambience. No music, no voice, no announcements.\n\nThe visuals are captured in FlightGear, an open-source flight simulator, on a GitHub runner: forced overcast METAR, daylight, 10 minutes of real-time forward flight, then looped at the closest matching frames with no reverse playback and no dissolve. The audio is a custom blend of synthesized engine/cabin hum and a quiet CC0 real-cabin texture.\n\nCredits:\nVisuals — FlightGear open-source flight simulator (GPL), captured by this channel.\nCabin texture — Freesound 868889 by SMKoski02, CC0.\n\n#FlightSounds #SleepSounds #NoMusic"
 }

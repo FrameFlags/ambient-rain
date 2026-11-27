@@ -1,4 +1,4 @@
-name: Render flight-sleep video (forward cloud loop)
+name: Render flight-sleep video (FlightGear cloud flight)
 
 on:
   workflow_dispatch:
@@ -40,36 +40,51 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Install ffmpeg and Python deps
+      - name: Install FlightGear and Python deps
         run: |
           set -e
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+          sudo apt-get install -y -qq flightgear flightgear-data-all xvfb libxcb-cursor0 curl ffmpeg
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           df -h .
-      - name: Build normal-speed forward 60s master on runner
+      - name: Capture 10 minutes of cloud flight
+        env:
+          DURATION: "600"
+          AIRCRAFT: "ufo"
+          AIRPORT: "KSFO"
+          HEADING: "90"
+          SPEED: "250"
+          TIMEOFDAY: "noon"
+          ALTITUDE: "8000"
+          VIEW: "0"
+          GEOMETRY: "960x540"
+          SCAN_VIEWS: "0"
+          OUT: "/tmp/fgcapture"
+        run: |
+          set -e
+          bash scripts/capture_flightgear.sh | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h .
+      - name: Build seamless 60s master from capture
         env:
           BITRATE: "1000k"
         run: |
           set -e
-          bash scripts/make_flight_forward_loop.sh \
-            sources/flight/pexels_30650009.mp4 \
+          bash scripts/make_flight_fg_master.sh \
+            /tmp/fgcapture/outside.mp4 \
             sources/flight/flight_hybrid_60s.wav \
             flight_master_60s.mp4 "$BITRATE" \
             | tee -a "$GITHUB_STEP_SUMMARY"
-          df -h .
-      - name: Probe master and generate thumbnail
+      - name: Probe master and make thumbnail
         run: |
           set -e
           FRAMES=$(ffprobe -v error -count_frames -select_streams v:0 \
             -show_entries stream=nb_read_frames -of csv=p=0 flight_master_60s.mp4)
-          DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 flight_master_60s.mp4)
-          echo "master_frames=$FRAMES duration=$DURATION" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "master_frames=$FRAMES" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$FRAMES" -eq 1800 ] || { echo "master frame count wrong" >&2; exit 1; }
-          ffmpeg -y -v error -ss 30 -i sources/flight/pexels_30650009.mp4 \
-            -vf "crop=iw:iw*9/16:0:400,scale=1280:720" -frames:v 1 /tmp/flight_frame.png
-          python3 scripts/make_flight_thumbnail.py --frame /tmp/flight_frame.png \
+          ffmpeg -y -v error -ss 120 -i /tmp/fgcapture/outside.mp4 \
+            -vf "crop=iw:ih-30:0:30,scale=1280:720" -frames:v 1 /tmp/fg_thumb.png
+          python3 scripts/make_flight_thumbnail.py --frame /tmp/fg_thumb.png \
             --out flight_thumbnail.jpg
       - name: Assemble long video
         env:
@@ -95,11 +110,12 @@ jobs:
         if: ${{ inputs.minutes == '10' }}
         uses: actions/upload-artifact@v4
         with:
-          name: flight-10min-forward-pilot
+          name: flight-10min-flightgear-pilot
           path: |
             flight_long.mp4
             flight_master_60s.mp4
             flight_thumbnail.jpg
+            /tmp/fgcapture/outside.mp4
           retention-days: 3
           if-no-files-found: error
       - name: Upload to YouTube (owner only)
