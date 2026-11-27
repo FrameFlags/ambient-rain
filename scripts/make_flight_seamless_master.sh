@@ -39,8 +39,14 @@ ffmpeg -y -v error \
   -loop 1 -framerate "$FPS_BRIDGE" -i "$TMPD/end.png" \
   -loop 1 -framerate "$FPS_BRIDGE" -i "$TMPD/start.png" \
   -filter_complex \
-  "[0:v]trim=end_frame=1,setpts=PTS-STARTPTS[a];[1:v]trim=end_frame=1,setpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=1:a=0,format=yuv420p,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,format=yuv420p[v]" \
+  "[0:v]trim=end_frame=1,setpts=PTS-STARTPTS[a];[1:v]trim=end_frame=1,setpts=PTS-STARTPTS+${M}/TB[b];[a][b]concat=n=2:v=1:a=0,format=yuv420p,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,format=yuv420p[v]" \
   -map "[v]" -an -frames:v "$NBRIDGE" -c:v libx264 -preset medium -crf 18 "$TMPD/bridge.mp4"
+
+MAIN_FRAMES=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$TMPD/main.mp4")
+BRIDGE_FRAMES=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$TMPD/bridge.mp4")
+echo "[seamless] main_frames=$MAIN_FRAMES bridge_frames=$BRIDGE_FRAMES"
+[ "$MAIN_FRAMES" -ge "$NMAIN" ] || { echo "main segment too short" >&2; exit 1; }
+[ "$BRIDGE_FRAMES" -ge "$NBRIDGE" ] || { echo "bridge segment too short" >&2; exit 1; }
 
 ffmpeg -y -v error -i "$TMPD/main.mp4" -i "$TMPD/bridge.mp4" \
   -filter_complex "[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p[v]" \
