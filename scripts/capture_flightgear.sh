@@ -65,7 +65,8 @@ fgfs "${FG_ARGS[@]}" \
   --disable-panel --disable-hud --disable-mouse-pointer --disable-fullscreen \
   --disable-sound --disable-ai-traffic --disable-random-buildings \
   --disable-random-objects --disable-random-vegetation \
-  --enable-real-weather-fetch --enable-clouds --enable-clouds3d \
+  --disable-real-weather-fetch --enable-clouds --enable-clouds3d \
+  "--metar=${METAR:-KSFO 270000Z 27010KT 10SM BKN020 OVC040 15/10 A2992}" \
   --prop:/sim/rendering/clouds3d-density=0.8 --prop:/sim/rendering/clouds3d-max-height=9000 \
   --disable-splash-screen \
   "--httpd=$HTTP_PORT" "--telnet=$TELNET_PORT" >"$OUT/fgfs.log" 2>&1 &
