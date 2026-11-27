@@ -30,13 +30,20 @@ def norm(f):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("video")
-    ap.add_argument("--fps", type=float, default=30)
+    ap.add_argument("--fps", type=float, default=None)
     ap.add_argument("--min-gap", type=int, default=90, help="min frames between seam pair")
     ap.add_argument("--top", type=int, default=10)
     a = ap.parse_args()
 
     f = norm(frames(a.video))
     n = len(f)
+    if a.fps is None:
+        rate = subprocess.check_output([
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=avg_frame_rate", "-of", "csv=p=0", a.video,
+        ]).decode().strip()
+        num, den = rate.split("/")
+        a.fps = float(num) / float(den)
     best = []
     for i in range(0, n - a.min_gap):
         j = np.arange(i + a.min_gap, n)
