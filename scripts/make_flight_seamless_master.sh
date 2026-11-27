@@ -20,7 +20,6 @@ NSEG=$((EF-SF+1))
 # stretched timestamp range implies; the result is truncated to NMAIN below.
 K=$(python3 -c "print(59.5*30/($NSEG-1)*1.02)")
 M=0.5
-FPS_BRIDGE=30
 NBRIDGE=$(python3 -c "print(round($M*30))")
 NMAIN=1785
 GRADE_SMALL="scale=960:540,eq=brightness=0.06:contrast=1.1,format=yuv420p"
@@ -42,13 +41,11 @@ ffmpeg -y -v error -i "$TMPD/main.mp4" -vf "select='eq(n,0)'" \
 ffmpeg -y -v error -i "$TMPD/main.mp4" -vf "select='eq(n,$((NMAIN-1)))'" \
   -fps_mode passthrough -frames:v 1 "$TMPD/end.png"
 
-# 3) 0.5s two-frame optical-flow bridge: end at t=0, start at t=0.5.
-ffmpeg -y -v error \
-  -loop 1 -framerate "$FPS_BRIDGE" -i "$TMPD/end.png" \
-  -loop 1 -framerate "$FPS_BRIDGE" -i "$TMPD/start.png" \
-  -filter_complex \
-  "[0:v]scale=960:540,trim=end_frame=1,settb=AVTB,setpts=PTS-STARTPTS[a];[1:v]scale=960:540,trim=end_frame=1,settb=AVTB,setpts=PTS-STARTPTS+${M}/TB[b];[a][b]concat=n=2:v=1:a=0,format=yuv420p,minterpolate=fps=30:mi_mode=mci:mc_mode=obmc:me_mode=bidir:vsbmc=1,scale=1920:1080,format=yuv420p[v]" \
-  -map "[v]" -an -frames:v "$NBRIDGE" -c:v libx264 -preset medium -crf 18 "$TMPD/bridge.mp4"
+# 3) Sharp optical-flow morph from rendered main end frame back to first frame.
+python3 scripts/make_morph_bridge.py "$TMPD/end.png" "$TMPD/start.png" "$TMPD" "$NBRIDGE"
+ffmpeg -y -v error -framerate 30 -i "$TMPD/bridge_%03d.png" \
+  -vf "scale=1920:1080,format=yuv420p" -frames:v "$NBRIDGE" \
+  -an -c:v libx264 -preset medium -crf 18 "$TMPD/bridge.mp4"
 
 BRIDGE_FRAMES=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$TMPD/bridge.mp4")
 echo "[seamless] main_frames=$MAIN_FRAMES bridge_frames=$BRIDGE_FRAMES"
