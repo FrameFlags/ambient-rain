@@ -40,8 +40,8 @@ def main() -> None:
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     for i in range(nframes):
         t = i / (nframes - 1) if nframes > 1 else 1.0
-        map_x = xx - t * flow[..., 0]
-        map_y = yy - t * flow[..., 1]
+        map_x = xx + t * flow[..., 0]
+        map_y = yy + t * flow[..., 1]
         warped = cv2.remap(a, map_x, map_y, cv2.INTER_LINEAR,
                            borderMode=cv2.BORDER_REFLECT_101)
         cv2.imwrite(os.path.join(outdir, f"bridge_{i:03d}.png"), warped)
