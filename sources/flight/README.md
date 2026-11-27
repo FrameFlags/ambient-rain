@@ -1,14 +1,14 @@
 # Flight video — asset register (final)
 
-Owner-selected final: **FINAL — wing-over-clouds clip with motion-compensated morph loop**.
+Owner-selected final: **FINAL — cloud-only clip, normal speed, always-forward loop**.
 
 ## Visual
 
-- Source clip: Pexels video `30866208`, "Aerial view from airplane through clouds".
-- URL: https://www.pexels.com/video/aerial-view-from-airplane-through-clouds-30866208/
+- Source clip: Pexels video `30650009`, "Aerial view of clouds from airplane window".
+- URL: https://www.pexels.com/download/video/30650009/
 - Licence: Pexels License — free for commercial and non-commercial use, no attribution required (credit given anyway in the description).
-- Local source: `sources/flight/pexels_30866208.mp4`.
-- Processing: centre 16:9 crop, scaled to 1920x1080, slight brightness/contrast lift, frames 184..289 time-stretched 17x with minterpolate to 59.5s plus a 0.5s two-frame optical-flow bridge back to frame 184; generated and verified entirely in GitHub Actions at the seam (no reverse playback), 60s master at 2000k.
+- Local source: `sources/flight/pexels_30650009.mp4`.
+- Processing: centre 16:9 crop, scaled to 1920x1080, slight brightness/contrast lift, closest matched 4s segment (frames 1667..1787) cut at normal speed and repeated; no reverse, no dissolve, no interpolation; generated and probed entirely in GitHub Actions at the seam (no reverse playback), 60s master at 2000k.
 
 ## Audio
 

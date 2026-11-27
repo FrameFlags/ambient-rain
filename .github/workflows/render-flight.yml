@@ -1,4 +1,4 @@
-name: Render flight-sleep video (seamless cloud loop)
+name: Render flight-sleep video (forward cloud loop)
 
 on:
   workflow_dispatch:
@@ -48,22 +48,29 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           df -h .
-      - name: Build seamless 60s master on runner
+      - name: Build normal-speed forward 60s master on runner
         env:
           BITRATE: "1000k"
         run: |
           set -e
-          bash scripts/make_flight_seamless_master.sh \
-            sources/flight/pexels_30866208.mp4 \
+          bash scripts/make_flight_forward_loop.sh \
+            sources/flight/pexels_30650009.mp4 \
             sources/flight/flight_hybrid_60s.wav \
             flight_master_60s.mp4 "$BITRATE" \
             | tee -a "$GITHUB_STEP_SUMMARY"
           df -h .
-      - name: Verify master has no freeze, cut, dissolve or reverse
+      - name: Probe master and generate thumbnail
         run: |
           set -e
-          python3 scripts/verify_flight_loop.py flight_master_60s.mp4 --bridge 0.5 \
-            | tee -a "$GITHUB_STEP_SUMMARY"
+          FRAMES=$(ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=nb_read_frames -of csv=p=0 flight_master_60s.mp4)
+          DURATION=$(ffprobe -v error -show_entries format=duration -of csv=p=0 flight_master_60s.mp4)
+          echo "master_frames=$FRAMES duration=$DURATION" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$FRAMES" -eq 1800 ] || { echo "master frame count wrong" >&2; exit 1; }
+          ffmpeg -y -v error -ss 30 -i sources/flight/pexels_30650009.mp4 \
+            -vf "crop=iw:iw*9/16:0:400,scale=1280:720" -frames:v 1 /tmp/flight_frame.png
+          python3 scripts/make_flight_thumbnail.py --frame /tmp/flight_frame.png \
+            --out flight_thumbnail.jpg
       - name: Assemble long video
         env:
           MINUTES: ${{ inputs.minutes }}
@@ -88,10 +95,11 @@ jobs:
         if: ${{ inputs.minutes == '10' }}
         uses: actions/upload-artifact@v4
         with:
-          name: flight-10min-pilot-seamless
+          name: flight-10min-forward-pilot
           path: |
             flight_long.mp4
             flight_master_60s.mp4
+            flight_thumbnail.jpg
           retention-days: 3
           if-no-files-found: error
       - name: Upload to YouTube (owner only)
@@ -101,7 +109,7 @@ jobs:
         run: |
           python3 scripts/upload_youtube.py --file flight_long.mp4 \
             --meta upload/metadata_flight.json \
-            --thumbnail assets/thumbnail_flight.jpg \
+            --thumbnail flight_thumbnail.jpg \
             --privacy "${{ inputs.privacy }}" | tee upload.log
           URL=$(grep -o 'https://www.youtube.com/watch?v=[A-Za-z0-9_-]*' upload.log | head -n 1)
           [ -n "$URL" ] || { echo 'no YouTube URL in upload.log' >&2; exit 1; }
