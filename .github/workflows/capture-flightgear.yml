@@ -56,9 +56,9 @@ jobs:
           AIRPORT: ${{ inputs.airport }}
           AIRCRAFT: ufo
           FG_AIRCRAFT: ""
-          ALTITUDE: "3000"
-          SPEED: "4"
-          TIMEOFDAY: "dusk"
+          ALTITUDE: "35000"
+          SPEED: "250"
+          TIMEOFDAY: "day"
           HEADING: "90"
           GEOMETRY: "960x540"
           SCAN_VIEWS: "0"
