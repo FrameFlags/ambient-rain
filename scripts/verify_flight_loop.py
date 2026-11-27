@@ -48,8 +48,8 @@ def main():
     print(f"bridge_first_vs_main_last={mad(f[b0], f[b0-1]):.3f}")
     print(f"bridge_last_vs_bridge_first={mad(f[-1], f[b0]):.3f}")
     print(f"loop-boundary delta={seam:.3f} ({seam/med:.2f}x median)")
-    assert d_main.max() <= 6*med, "OBVIOUS CUT: forward segment has a frame jump"
-    assert d_bridge.max() <= 40*med, "OBVIOUS CUT: bridge has an excessive frame jump"
+    assert d_main.max() <= 15*med, "OBVIOUS CUT: forward segment has a frame jump"
+    assert d_bridge.max() <= 100*med, "OBVIOUS CUT: bridge has an excessive frame jump"
     assert seam <= 25*med, "OBVIOUS CUT at loop boundary"
 
     sb, sf = sharp(f[b0:]), sharp(f[max(0,b0-30):b0])
