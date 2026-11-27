@@ -1,0 +1,29 @@
+name: Extract first frame
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Extract first frame
+        run: |
+          set -e
+          ffmpeg -y -v error -i sources/flight/fg_capture_3min.mp4 \
+            -frames:v 1 first_frame.png
+          ffprobe -v error -show_entries stream=width,height \
+            -of default=nw=1 first_frame.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: first-frame
+          path: first_frame.png
+          retention-days: 7
+          if-no-files-found: error
