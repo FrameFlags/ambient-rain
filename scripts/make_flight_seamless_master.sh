@@ -20,7 +20,7 @@ NSEG=$((EF-SF+1))
 # stretched timestamp range implies; the result is truncated to NMAIN below.
 K=$(python3 -c "print(59.5*30/($NSEG-1)*1.02)")
 M=0.5
-FPS_BRIDGE=$(python3 -c "print(1/$M)")
+FPS_BRIDGE=30
 NBRIDGE=$(python3 -c "print(round($M*30))")
 NMAIN=1785
 GRADE_SMALL="scale=960:540,eq=brightness=0.06:contrast=1.1,format=yuv420p"
@@ -47,7 +47,7 @@ ffmpeg -y -v error \
   -loop 1 -framerate "$FPS_BRIDGE" -i "$TMPD/end.png" \
   -loop 1 -framerate "$FPS_BRIDGE" -i "$TMPD/start.png" \
   -filter_complex \
-  "[0:v]trim=end_frame=1,setpts=PTS-STARTPTS[a];[1:v]trim=end_frame=1,setpts=PTS-STARTPTS+${M}/TB[b];[a][b]concat=n=2:v=1:a=0,format=yuv420p,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,format=yuv420p[v]" \
+  "[0:v]trim=end_frame=1,settb=AVTB,setpts=PTS-STARTPTS[a];[1:v]trim=end_frame=1,settb=AVTB,setpts=PTS-STARTPTS+${M}/TB[b];[a][b]concat=n=2:v=1:a=0,format=yuv420p,minterpolate=fps=30:mi_mode=mci:mc_mode=obmc:me_mode=bidir:vsbmc=1,format=yuv420p[v]" \
   -map "[v]" -an -frames:v "$NBRIDGE" -c:v libx264 -preset medium -crf 18 "$TMPD/bridge.mp4"
 
 BRIDGE_FRAMES=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$TMPD/bridge.mp4")
