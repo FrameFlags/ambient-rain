@@ -18,10 +18,10 @@ EF=289
 NSEG=$((EF-SF+1))
 # Padding factor because minterpolate emits slightly fewer frames than the
 # stretched timestamp range implies; the result is truncated to NMAIN below.
-K=$(python3 -c "print(59.5*30/($NSEG-1)*1.02)")
-M=0.5
+K=$(python3 -c "print(58.5*30/($NSEG-1)*1.02)")
+M=1.5
 NBRIDGE=$(python3 -c "print(round($M*30))")
-NMAIN=1785
+NMAIN=1755
 GRADE_SMALL="scale=960:540,eq=brightness=0.06:contrast=1.1,format=yuv420p"
 
 echo "[seamless] frames ${SF}..${EF} | stretch ${K}x | bridge ${M}s"
@@ -51,7 +51,7 @@ BRIDGE_FRAMES=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries
 echo "[seamless] main_frames=$MAIN_FRAMES bridge_frames=$BRIDGE_FRAMES"
 [ "$BRIDGE_FRAMES" -ge "$NBRIDGE" ] || { echo "bridge segment too short" >&2; exit 1; }
 
-# 4) 1785 + 15 = 1800 frames = exactly 60.000s.
+# 4) 1755 + 45 = 1800 frames = exactly 60.000s.
 ffmpeg -y -v error -i "$TMPD/main.mp4" -i "$TMPD/bridge.mp4" \
   -filter_complex "[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p[v]" \
   -map "[v]" -an -c:v libx264 -preset medium -crf 18 "$TMPD/master_silent.mp4"
