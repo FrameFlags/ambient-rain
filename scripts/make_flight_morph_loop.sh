@@ -22,11 +22,10 @@ ffmpeg -y -v error -i "$CLIP" -filter_complex \
   "[0:v]trim=start=${START}:end=${END},setpts=PTS-STARTPTS,fps=30,scale=1920:1080,eq=brightness=0.06:contrast=1.1,format=yuv420p[v]" \
   -map "[v]" -an -c:v libx264 -preset medium -crf 18 "$TMPD/main.mp4"
 
-# Two stills shown for MORPH/2 seconds each; minterpolate synthesises the inbetween.
-RATE=$(python3 -c "print(2/float('$MORPH'))")
-ffmpeg -y -v error -loop 1 -framerate "$RATE" -i "$TMPD/end.png" \
-  -loop 1 -framerate "$RATE" -i "$TMPD/start.png" -filter_complex \
-  "[0:v][1:v]concat=n=2:v=1:a=0,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,scale=1920:1080,eq=brightness=0.06:contrast=1.1,setsar=1,format=yuv420p[v]" \
+# A true continuous blend between the two endpoint frames (no frozen frames).
+ffmpeg -y -v error -loop 1 -framerate 30 -i "$TMPD/end.png" \
+  -loop 1 -framerate 30 -i "$TMPD/start.png" -filter_complex \
+  "[0:v]scale=1920:1080,trim=duration=${MORPH},setpts=PTS-STARTPTS[a];[1:v]scale=1920:1080,trim=duration=${MORPH},setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=${MORPH}:offset=0,eq=brightness=0.06:contrast=1.1,setsar=1,format=yuv420p[v]" \
   -map "[v]" -an -t "$MORPH" -c:v libx264 -preset medium -crf 18 "$TMPD/morph.mp4"
 
 ffmpeg -y -v error -i "$TMPD/main.mp4" -i "$TMPD/morph.mp4" -filter_complex \

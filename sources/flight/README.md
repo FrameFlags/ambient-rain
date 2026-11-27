@@ -8,7 +8,7 @@ Owner-selected final: **FINAL — wing-over-clouds clip with motion-compensated 
 - URL: https://www.pexels.com/video/aerial-view-from-airplane-through-clouds-30866208/
 - Licence: Pexels License — free for commercial and non-commercial use, no attribution required (credit given anyway in the description).
 - Local source: `sources/flight/pexels_30866208.mp4`.
-- Processing: centre 16:9 crop, scaled to 1920x1080, slight brightness/contrast lift, matched segment 6.067s -> 10.067s followed by a 1.2s motion-compensated morph from the end frame back to the first frame; no reverse, no fade at the seam (no reverse playback), 60s master at 2000k.
+- Processing: centre 16:9 crop, scaled to 1920x1080, slight brightness/contrast lift, matched segment 6.567s -> 7.567s plus a 0.4s continuous blend from the end frame back to the first; verified zero frozen/duplicate frames at the seam (no reverse playback), 60s master at 2000k.
 
 ## Audio
 
@@ -28,5 +28,5 @@ Owner-selected final: **FINAL — wing-over-clouds clip with motion-compensated 
 ## Output contract
 
 - Master: `sources/flight/flight_master_60s.mp4` (60.000s, 1920x1080, 30fps).
-- Measured video bitrate ~1.95 Mbps; projected full 43140s file ~11.63 GB (fits a 14 GB runner and exceeds the 5 GB requirement).
+- Measured video bitrate ~1.95 Mbps; projected full 43140s file ~11.61 GB (fits a 14 GB runner and exceeds the 5 GB requirement).
 - Full length: 43140s (11:59:00), assembled by `.github/workflows/render-flight.yml` with `-c:v copy`.

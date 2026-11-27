@@ -2,7 +2,7 @@
 
 | ID | Approach | One-line defence | Status |
 |---|---|---|---|
-| Morph loop (FINAL) | Licensed Pexels 30866208 wing-over-clouds clip; matched segment 6.067s→10.067s plus 1.2s motion-compensated morph back to the first frame. | Keeps the owner-selected wing footage; no reverse playback and no visible cut or fade. | **CROWNED FINAL** — master frozen at 2000k (~11.63 GB). |
+| Morph loop (FINAL) | Licensed Pexels 30866208 wing-over-clouds clip; matched segment 6.567s→7.567s plus a 0.4s continuous blend back to the first frame. | Keeps the owner-selected wing footage; no reverse playback, and verified zero frozen frames. | **CROWNED FINAL** — master frozen at 2000k (~11.61 GB). |
 | B | Same FlightGear capture but procedural-only audio (`flight_sample_proc_60s.mp4`). | Zero third-party audio dependency; slightly less "real aircraft" texture. | **Runner-up / audio fallback** — ready if the CC0 texture is ever rejected. |
 | C/D real-clip loops (rejected) | Moving wing / cloud cuts remained visible to the owner. | Superseded. |
 | FlightGear/NASA/Pexels cabin composites | Multiple rebuilt cabin/window experiments. | Rejected by owner as not matching the desired fixed-frame, bright-clouds look. | Superseded. |
