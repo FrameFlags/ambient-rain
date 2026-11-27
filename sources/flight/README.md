@@ -8,7 +8,7 @@ Owner-selected final: **Option C — fixed aircraft wing above bright clouds**.
 - URL: https://www.pexels.com/video/aerial-view-from-airplane-through-clouds-30866208/
 - Licence: Pexels License — free for commercial and non-commercial use, no attribution required (credit given anyway in the description).
 - Local source: `sources/flight/pexels_30866208.mp4`.
-- Processing: centre 16:9 crop, scaled to 1920x1080, slight brightness/contrast lift, 2-second cross-dissolve loop at the seam (no reverse playback), 60s master at 2000k.
+- Processing: centre 16:9 crop, scaled to 1920x1080, slight brightness/contrast lift, frame-matched cut at 5.067s -> 10.067s with a 0.18s dissolve at the seam (no reverse playback), 60s master at 2000k.
 
 ## Audio
 
@@ -27,5 +27,5 @@ Owner-selected final: **Option C — fixed aircraft wing above bright clouds**.
 ## Output contract
 
 - Master: `sources/flight/flight_master_60s.mp4` (60.000s, 1920x1080, 30fps).
-- Measured video bitrate ~1.95 Mbps; projected full 43140s file ~11.29 GB (fits a 14 GB runner and exceeds the 5 GB requirement).
+- Measured video bitrate ~1.95 Mbps; projected full 43140s file ~11.27 GB (fits a 14 GB runner and exceeds the 5 GB requirement).
 - Full length: 43140s (11:59:00), assembled by `.github/workflows/render-flight.yml` with `-c:v copy`.
