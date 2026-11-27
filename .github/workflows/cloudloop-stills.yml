@@ -1,0 +1,47 @@
+name: Cloudloop stills QA
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          npm install --prefix cloudloop puppeteer-core
+          pip install --upgrade pip
+          pip install pillow numpy
+          google-chrome --version
+      - name: Render variant stills
+        run: |
+          set -e
+          for v in A B C; do
+            node cloudloop/tools/shot.mjs build/cloud_stills "$v" 960 540
+          done
+      - name: Verify seamless endpoints and build contact sheet
+        run: |
+          set -euo pipefail
+          python3 cloudloop/tools/verify_stills.py build/cloud_stills \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloudloop-stills
+          path: build/cloud_stills/*.png
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloudloop-contact-sheet
+          path: build/cloud_stills/contact_sheet.jpg
+          retention-days: 7
+          if-no-files-found: error
