@@ -25,6 +25,7 @@ intro.mp4
 !assets/thumbnail_snow.jpg
 !assets/thumbnail_flight.jpg
 !sources/flight/flight_master_60s.mp4
+!sources/flight/pexels_30866208.mp4
 !sources/flight/flight_hybrid_60s.wav
 
 # Two chosen audio sources ship with the repo so CI can render without

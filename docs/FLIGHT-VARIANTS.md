@@ -2,9 +2,9 @@
 
 | ID | Approach | One-line defence | Status |
 |---|---|---|---|
-| A | FlightGear night capture + original transparent cabin overlay + hybrid audio (procedural bed + CC0 Freesound 868889 texture). | Most faithful to the reference while staying licence-clean; real simulation scenery and our own cabin art. | **CROWNED** by owner after 60s sample; pilot approved for full render. |
+| C | Licensed Pexels 30866208 fixed wing-over-clouds clip, ping-pong looped, with hybrid cabin audio. | Bright, stationary framing with moving clouds; owner-selected from five stationary options. | **CROWNED FINAL** — 60s master frozen at 2000k. |
 | B | Same FlightGear capture but procedural-only audio (`flight_sample_proc_60s.mp4`). | Zero third-party audio dependency; slightly less "real aircraft" texture. | **Runner-up / audio fallback** — ready if the CC0 texture is ever rejected. |
-| C | Fully procedural outside view (night sky, clouds, city lights, wing) rendered in Python/FFmpeg + our overlay + procedural audio. | No simulator dependency, tiny CI cost, fully original; less realistic motion. | **Visual fallback** — not needed: FlightGear night capture produced stars + city lights (run 45824500937). |
+| FlightGear/NASA/Pexels cabin composites | Multiple rebuilt cabin/window experiments. | Rejected by owner as not matching the desired fixed-frame, bright-clouds look. | Superseded. |
 | D | Licence-clean stock cabin/window footage (Pexels-style) + procedural audio. | Real photographic cabin, but limited angles and obvious repetition over 12h. | Not preferred; rejected because a short stock clip repeated is visibly fake. |
 
 ## Test protocol (same for A/B/C)

@@ -25,8 +25,8 @@ def main():
     im = ImageEnhance.Brightness(im).enhance(1.25)
     d = ImageDraw.Draw(im)
     d.rectangle((0, 0, W, 190), fill=(0, 0, 0))
-    d.text((52, 36), "NIGHT FLIGHT", font=font(82, True), fill=(245, 190, 110))
-    d.text((54, 132), "12 HOURS  ·  PLANE SOUNDS FOR SLEEP  ·  NO MUSIC",
+    d.text((52, 36), "WING VIEW", font=font(82, True), fill=(245, 190, 110))
+    d.text((54, 132), "12 HOURS  ·  FLIGHT SOUNDS FOR SLEEP  ·  NO MUSIC",
            font=font(29), fill=(230, 232, 238))
     im.save(a.out, quality=92)
     print(f"[thumbnail] {a.out} {W}x{H}")
