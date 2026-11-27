@@ -54,7 +54,7 @@ jobs:
           DURATION: ${{ inputs.duration }}
           VIEW: ${{ inputs.view }}
           AIRPORT: ${{ inputs.airport }}
-          AIRCRAFT: Bae146-200
+          AIRCRAFT: ufo
           FG_AIRCRAFT: ""
           ALTITUDE: "35000"
           SPEED: "250"
