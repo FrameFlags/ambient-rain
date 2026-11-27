@@ -56,7 +56,7 @@ jobs:
           AIRPORT: ${{ inputs.airport }}
           AIRCRAFT: ufo
           FG_AIRCRAFT: ""
-          ALTITUDE: "12000"
+          ALTITUDE: "8000"
           SPEED: "250"
           TIMEOFDAY: "noon"
           HEADING: "90"

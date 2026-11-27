@@ -66,7 +66,7 @@ fgfs "${FG_ARGS[@]}" \
   --disable-sound --disable-ai-traffic --disable-random-buildings \
   --disable-random-objects --disable-random-vegetation \
   --enable-real-weather-fetch --enable-clouds --enable-clouds3d \
-  --prop:/sim/rendering/clouds3d-density=0.45 --prop:/sim/rendering/clouds3d-max-height=9000 \
+  --prop:/sim/rendering/clouds3d-density=0.8 --prop:/sim/rendering/clouds3d-max-height=9000 \
   --disable-splash-screen \
   "--httpd=$HTTP_PORT" "--telnet=$TELNET_PORT" >"$OUT/fgfs.log" 2>&1 &
 FG_PID=$!
