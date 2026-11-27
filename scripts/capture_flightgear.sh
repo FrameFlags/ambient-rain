@@ -136,24 +136,31 @@ except OSError as e:
 PY
 fi
 
-VIDEO=$(find "$OUT" -maxdepth 2 -name '*.mkv' 2>/dev/null | head -1 || true)
-if [ -z "$VIDEO" ]; then
-  echo "native video not produced; falling back to HTTP screenshots" >&2
-  mkdir -p "$OUT/frames"
-  START=$(date +%s)
-  i=0
-  while [ $(( $(date +%s) - START )) -lt "$DURATION" ]; do
-    if curl -fsS --max-time 3 --connect-timeout 2 "http://localhost:${HTTP_PORT}/screenshot?type=jpg" \
-      -o "$OUT/frames/f$(printf '%06d' "$i").jpg" 2>/dev/null; then i=$((i + 1)); fi
-    sleep 0.1
-  done
-  echo "== captured $i frames"
-  [ "$i" -gt 0 ] || { echo "no frames captured" >&2; exit 1; }
-  ffmpeg -y -v error -start_number 0 -framerate "$FPS" -i "$OUT/frames/f%06d.jpg" \
+if [ "${CAPTURE_MODE:-x11grab}" = "x11grab" ]; then
+  echo "== capturing Xvfb display with ffmpeg x11grab"
+  ffmpeg -y -v error -f x11grab -video_size "$GEOMETRY" -framerate "$FPS" \
+    -i "$DISPLAY" -t "$DURATION" -an \
     -c:v libx264 -preset ultrafast -crf 24 -pix_fmt yuv420p "$OUT/outside.mp4"
 else
-  echo "== native video: $VIDEO"
-  ffmpeg -y -v error -i "$VIDEO" -an \
-    -c:v libx264 -preset fast -crf 21 -pix_fmt yuv420p "$OUT/outside.mp4"
+  VIDEO=$(find "$OUT" -maxdepth 2 -name '*.mkv' 2>/dev/null | head -1 || true)
+  if [ -z "$VIDEO" ]; then
+    echo "native video not produced; falling back to HTTP screenshots" >&2
+    mkdir -p "$OUT/frames"
+    START=$(date +%s)
+    i=0
+    while [ $(( $(date +%s) - START )) -lt "$DURATION" ]; do
+      if curl -fsS --max-time 3 --connect-timeout 2 "http://localhost:${HTTP_PORT}/screenshot?type=jpg" \
+        -o "$OUT/frames/f$(printf '%06d' "$i").jpg" 2>/dev/null; then i=$((i + 1)); fi
+      sleep 0.1
+    done
+    echo "== captured $i frames"
+    [ "$i" -gt 0 ] || { echo "no frames captured" >&2; exit 1; }
+    ffmpeg -y -v error -start_number 0 -framerate "$FPS" -i "$OUT/frames/f%06d.jpg" \
+      -c:v libx264 -preset ultrafast -crf 24 -pix_fmt yuv420p "$OUT/outside.mp4"
+  else
+    echo "== native video: $VIDEO"
+    ffmpeg -y -v error -i "$VIDEO" -an \
+      -c:v libx264 -preset fast -crf 21 -pix_fmt yuv420p "$OUT/outside.mp4"
+  fi
 fi
 ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$OUT/outside.mp4"
