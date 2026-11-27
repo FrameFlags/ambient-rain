@@ -92,7 +92,11 @@ if [ "${SCAN_VIEWS:-0}" = "1" ]; then
   OUT="$OUT/views" TELNET_PORT="$TELNET_PORT" HTTP_PORT="$HTTP_PORT" python3 scripts/scan_fg_views.py
 fi
 
-# Native real-time encoder: far faster than per-frame HTTP screenshots.
+# Native encoder is unreliable for long captures; HTTP screenshots are the
+# predictable path. Set FORCE_HTTP=0 to try the native encoder again.
+if [ "${FORCE_HTTP:-1}" = "1" ]; then
+  echo "== forcing HTTP screenshot capture"
+else
 python3 - "$TELNET_PORT" "$VIEW" "$DURATION" <<'PY'
 import socket, sys, time
 port, view, duration = int(sys.argv[1]), sys.argv[2], int(sys.argv[3])
@@ -119,6 +123,8 @@ try:
 except OSError as e:
     print("telnet unavailable:", e)
 PY
+
+fi
 
 VIDEO=$(find "$OUT" -maxdepth 2 -name '*.mkv' 2>/dev/null | head -1 || true)
 if [ -z "$VIDEO" ]; then
