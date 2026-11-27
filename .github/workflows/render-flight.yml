@@ -1,4 +1,4 @@
-name: Render flight-simulation sleep video (cloud only)
+name: Render flight-sleep video (seamless cloud loop)
 
 on:
   workflow_dispatch:
@@ -22,6 +22,10 @@ on:
         type: choice
         options: ["private", "unlisted", "public"]
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: render-flight
   cancel-in-progress: false
@@ -29,44 +33,65 @@ concurrency:
 jobs:
   assemble:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     permissions:
       contents: read
-      actions: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Install ffmpeg
+      - name: Install ffmpeg and Python deps
         run: |
+          set -e
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           df -h .
+      - name: Build seamless 60s master on runner
+        env:
+          BITRATE: "1000k"
+        run: |
+          set -e
+          bash scripts/make_flight_seamless_master.sh \
+            sources/flight/pexels_30866208.mp4 \
+            sources/flight/flight_hybrid_60s.wav \
+            flight_master_60s.mp4 "$BITRATE" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h .
+      - name: Verify master has no freeze, cut, dissolve or reverse
+        run: |
+          set -e
+          python3 scripts/verify_flight_loop.py flight_master_60s.mp4 --bridge 0.5 \
+            | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Assemble long video
         env:
           MINUTES: ${{ inputs.minutes }}
         run: |
           set -e
           TARGET=$(( MINUTES * 60 ))
-          bash scripts/make_flight_long.sh "$TARGET" flight_long.mp4
+          MASTER=flight_master_60s.mp4 bash scripts/make_flight_long.sh "$TARGET" flight_long.mp4
           ffprobe -v error -show_entries format=duration,size \
             -of default=nw=1 flight_long.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h .
       - name: Assert full-length file size
         if: ${{ inputs.minutes == '719' }}
         run: |
           set -e
           SIZE=$(stat -c %s flight_long.mp4)
-          echo "size=$SIZE bytes"
+          echo "size=$SIZE bytes" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$SIZE" -gt 5000000000 ] || { echo "file under 5GB" >&2; exit 1; }
+          FREE=$(df -B1 . | tail -1 | awk '{print $4}')
+          [ "$FREE" -gt 2000000000 ] || { echo "less than 2GB free for upload/artifact" >&2; exit 1; }
           df -h .
       - name: Upload pilot review artifact
         if: ${{ inputs.minutes == '10' }}
         uses: actions/upload-artifact@v4
         with:
-          name: flight-10min-pilot
-          path: flight_long.mp4
+          name: flight-10min-pilot-seamless
+          path: |
+            flight_long.mp4
+            flight_master_60s.mp4
           retention-days: 3
           if-no-files-found: error
       - name: Upload to YouTube (owner only)
@@ -78,5 +103,6 @@ jobs:
             --meta upload/metadata_flight.json \
             --thumbnail assets/thumbnail_flight.jpg \
             --privacy "${{ inputs.privacy }}" | tee upload.log
-          grep -o 'https://www.youtube.com/watch?v=[A-Za-z0-9_-]*' upload.log | head -n 1 \
-            >> "$GITHUB_STEP_SUMMARY" || true
+          URL=$(grep -o 'https://www.youtube.com/watch?v=[A-Za-z0-9_-]*' upload.log | head -n 1)
+          [ -n "$URL" ] || { echo 'no YouTube URL in upload.log' >&2; exit 1; }
+          echo "$URL" >> "$GITHUB_STEP_SUMMARY"
