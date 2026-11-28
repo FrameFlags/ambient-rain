@@ -58,6 +58,8 @@ function compile(type, src){
 }
 function tex(url, unit){
   const t = gl.createTexture();
+  window.__textures = window.__textures || {};
+  window.__textures[unit] = t;
   gl.activeTexture(gl.TEXTURE0 + unit);
   gl.bindTexture(gl.TEXTURE_2D, t);
   const img = new Image();
@@ -94,6 +96,10 @@ function tex(url, unit){
   gl.bindVertexArray(gl.createVertexArray());
   window.renderAt = (t) => {
     gl.viewport(0, 0, W, H);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, window.__textures[0]);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, window.__textures[1]);
     gl.uniform1f(uT, t);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.finish();
