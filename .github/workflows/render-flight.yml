@@ -88,6 +88,7 @@ jobs:
       - name: Build seamless 60s master from capture
         env:
           BITRATE: "1000k"
+          FPS: "60"
         run: |
           set -e
           bash scripts/make_flight_fg_master.sh \
