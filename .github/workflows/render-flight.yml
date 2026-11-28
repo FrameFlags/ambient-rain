@@ -72,7 +72,7 @@ jobs:
         run: |
           set -e
           ffmpeg -y -v error -i /tmp/fgcapture/outside.mp4 \
-            -vf "mpdecimate,setpts=N/1/TB,minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" \
+            -vf "mpdecimate,setpts=N/1/TB,minterpolate=fps=60:mi_mode=blend" \
             -an -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
             /tmp/fgcapture/outside_smooth.mp4
           mv /tmp/fgcapture/outside_smooth.mp4 /tmp/fgcapture/outside.mp4
