@@ -45,9 +45,9 @@ window.renderAt = (t) => {
   ctx.drawImage(frame, 0, 30, frame.width, 220, 0, 0, W, horizon + 18);
   // Three depths, all from the SAME approved cloud band. Integer multiples
   // of t make t=0 and t=1 identical; all motion is forward.
-  layer(tile, t, 1, 1.30, 0.46, horizon, H);
-  layer(tile, t, 2, 0.92, 0.34, horizon, H);
-  layer(tile, t, 3, 1.85, 0.20, horizon, H);
+  layer(tile, t, 1, 1.30, 0.85, horizon, H);
+  layer(tile, t, 2, 0.92, 0.45, horizon, H);
+  layer(tile, t, 3, 1.85, 0.25, horizon, H);
   // Soften the horizon line without a dissolve in time.
   const g = ctx.createLinearGradient(0, horizon - 16, 0, horizon + 16);
   g.addColorStop(0, 'rgba(220,232,246,0)');
