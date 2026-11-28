@@ -44,6 +44,7 @@ new GLTFLoader().load('/models/A380_nologo.glb', (gltf) => {
   pivot.add(plane);
   scene.add(pivot);
   plane = pivot;
+  console.log("[plane] bbox size", size.toArray(), "center", center.toArray(), "scale", plane.scale.toArray());
   window.__READY__ = true;
 }, undefined, (e) => { window.__ERROR__ = String(e); console.error(e); });
 
@@ -53,6 +54,7 @@ window.renderFrame = (p) => {
   plane.position.set(3.8 - 7.6 * p, 0.12 + 0.30 * s, 0);
   plane.rotation.set(-0.04 + 0.06 * s, -0.55 + 0.22 * p, 0.10 * s);
   renderer.render(scene, camera);
+  console.log("[plane] frame", p, "pos", plane.position.toArray(), "rot", plane.rotation.toArray().slice(0,3));
   return renderer.domElement.toDataURL('image/png');
 };
 </script></body></html>
