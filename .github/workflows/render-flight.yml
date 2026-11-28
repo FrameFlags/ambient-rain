@@ -58,7 +58,7 @@ jobs:
           TIMEOFDAY: "noon"
           ALTITUDE: "8000"
           VIEW: "0"
-          GEOMETRY: "640x360"
+          GEOMETRY: "480x270"
           SCAN_VIEWS: "0"
           FPS: "30"
           FORCE_HTTP: "1"
