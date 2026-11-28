@@ -38,7 +38,7 @@ jobs:
           pip install pillow numpy
       - name: Capture distinct segment
         env:
-          TIME_OFFSET: ${{ matrix.index == 0 && '00:10:00' || '02:15:00' }}
+          TIME_OFFSET: ${{ matrix.index == 0 && '00:10:00' || '00:20:00' }}
         run: |
           set -e
           bash scripts/capture_flightgear.sh | tee -a "$GITHUB_STEP_SUMMARY"
