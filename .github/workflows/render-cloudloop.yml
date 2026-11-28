@@ -12,9 +12,9 @@ on:
       seconds:
         description: "Pilot length"
         required: true
-        default: "10"
+        default: "5"
         type: choice
-        options: ["10", "30", "60"]
+        options: ["5", "10", "30"]
 
 defaults:
   run:
@@ -43,7 +43,7 @@ jobs:
           SECONDS: ${{ inputs.seconds }}
         run: |
           set -e
-          FRAMES=$(( SECONDS * 30 ))
+          FRAMES=$(( SECONDS * 12 ))
           node cloudloop/tools/record.mjs "$FRAMES" build/cloud_frames "$VARIANT" 480 270
           echo "frames=$FRAMES" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Encode pilot and mux cabin audio
@@ -51,7 +51,7 @@ jobs:
           SECONDS: ${{ inputs.seconds }}
         run: |
           set -e
-          ffmpeg -y -v error -framerate 30 -i build/cloud_frames/frame_%05d.png \
+          ffmpeg -y -v error -framerate 12 -i build/cloud_frames/frame_%05d.png \
             -vf scale=1920:1080 -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p cloudloop_master.mp4
           ffmpeg -y -v error -stream_loop -1 -i cloudloop_master.mp4 \
             -i sources/flight/flight_hybrid_60s.wav -t "$SECONDS" \
