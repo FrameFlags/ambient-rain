@@ -108,21 +108,21 @@ float worley(vec3 p, vec3 per, float s){
 
 float cloudDensity(vec3 world){
   float scale = vscale();
-  vec3 q = world * vec3(scale, scale * 2.4, scale);
+  vec3 q = world * vec3(scale, scale, scale);
   vec3 per = vec3(float(PX), float(PY), float(PZ));
   vec3 w = vec3(vn(q, per, 31.0), vn(q, per, 32.0), vn(q, per, 33.0)) - 0.5;
   float n = fb(q + w * 0.85, per, 7.0);
   float cells = worley(q + w * 0.35, per, 41.0);
-  n = mix(n, cells, 0.58);
+  n = mix(n, cells, 0.68);
   float lo = -1.35, hi = 0.72;
   if (uVariant == 1) { lo = -1.10; hi = 0.45; }
   if (uVariant == 2) { lo = -0.70; hi = 0.95; }
-  float band = smoothstep(lo, lo + 0.42, world.y) * (1.0 - smoothstep(hi - 0.42, hi, world.y));
-  float thresh = 0.48;
-  if (uVariant == 1) thresh = 0.42;
-  if (uVariant == 2) thresh = 0.53;
-  float d = smoothstep(thresh, thresh + 0.085, n);
-  return pow(d, 1.7) * band;
+  float band = 1.0 - smoothstep(0.65, 1.55, world.y);
+  float thresh = 0.52;
+  if (uVariant == 1) thresh = 0.46;
+  if (uVariant == 2) thresh = 0.57;
+  float d = smoothstep(thresh, thresh + 0.11, n);
+  return pow(d, 1.5) * band;
 }
 
 vec3 sky(vec3 rd){
@@ -137,7 +137,7 @@ vec3 sky(vec3 rd){
 
 void main(){
   vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
-  vec3 ro = vec3(0.0, 1.18, uT * float(PZ) / vscale());
+  vec3 ro = vec3(0.0, 1.05, uT * float(PZ) / vscale());
   vec3 rd = normalize(vec3(uv.x, uv.y - 0.28, 1.55));
 
   vec3 col = sky(rd);
