@@ -62,7 +62,7 @@ jobs:
           SCAN_VIEWS: "0"
           FPS: "30"
           FORCE_HTTP: "1"
-          CAPTURE_MODE: "x11grab"
+          CAPTURE_MODE: "native"
           OUT: "/tmp/fgcapture"
         run: |
           set -e

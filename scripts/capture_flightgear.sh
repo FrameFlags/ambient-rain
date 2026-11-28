@@ -115,7 +115,7 @@ except OSError as e:
 PY
 
 # Native encoder is unreliable for long captures; HTTP screenshots are default.
-if [ "${FORCE_HTTP:-1}" = "0" ]; then
+if [ "${CAPTURE_MODE:-x11grab}" = "native" ]; then
 python3 - "$TELNET_PORT" "$DURATION" <<'PY'
 import socket, sys, time
 port, duration = int(sys.argv[1]), int(sys.argv[2])
