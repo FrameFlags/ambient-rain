@@ -30,6 +30,11 @@ for (const [i, t] of [0, 0.25, 0.5, 0.75, 1].entries()) {
   await page.evaluate((v) => window.renderAt(v), t);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.screenshot({ path: `${outDir}/${variant}_${i}.png` });
-  console.log(`[shot] ${variant} t=${t}`);
+  const sig = await page.evaluate(() => {
+    const c = document.querySelector('canvas');
+    const d = c.getContext('webgl2').getParameter(0x0BA2); // viewport
+    return [d.join(','), c.toDataURL('image/png').length].join('|');
+  });
+  console.log(`[shot] ${variant} t=${t} sig=${sig}`);
 }
 await browser.close();
