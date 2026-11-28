@@ -27,3 +27,8 @@ The HD demo is the approval artifact. The 4K output is encoded in the same
 run at 3840×2160 with a stateless lanczos upscale of the cloud background;
 no temporal upscaler is used, because neighbouring-frame coupling would
 break the seamless loop.
+
+**Final owner decision:** the aircraft composite was reviewed and rejected.
+The delivered final is the no-plane Nightscape loop, upscaled to 4K by
+`.github/workflows/upscale-4k.yml`. The plane renderer remains in the repo for
+reference only and is not used in the final deliverable.
