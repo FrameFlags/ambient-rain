@@ -1,0 +1,130 @@
+name: Render Nightscape 10-minute seamless loop
+
+on:
+  workflow_dispatch: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  segment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      matrix:
+        index: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg git
+          google-chrome --version
+      - name: Fetch and patch Nightscape for CI
+        run: |
+          set -e
+          git clone --depth 1 https://github.com/WeebLabs/Nightscape.git nightscape
+          git -C nightscape fetch --depth 1 origin b02686524bcf75b5c03baf20d8cf7256ef933f21
+          git -C nightscape checkout --detach b02686524bcf75b5c03baf20d8cf7256ef933f21
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('nightscape/tools/record.mjs')
+          s = p.read_text()
+          old = "'--enable-gpu', '--ignore-gpu-blocklist'"
+          new = ("'--use-gl=angle', '--use-angle=swiftshader', "
+                 "'--enable-unsafe-swiftshader', '--enable-gpu', '--ignore-gpu-blocklist'")
+          assert old in s
+          p.write_text(s.replace(old, new))
+          PY
+      - name: Build segment config
+        env:
+          INDEX: ${{ matrix.index }}
+        run: |
+          set -e
+          python3 - <<'PY'
+          import json, os
+          idx = int(os.environ['INDEX'])
+          # One world tile is 320 units; camera advances 1.25 units per t-second.
+          # Recorder speed 32/15 t-units per wall-second gives 256 t-units per
+          # 120s segment = exactly one tile; 5 segments = 600s exact.
+          cfg = {
+            "mode": "video",
+            "w": 960,
+            "h": 540,
+            "scale": 0.25,
+            "fps": 30,
+            "sub": 1,
+            "t0": 1 + idx * 256,
+            "speed": 32 / 15,
+            "seconds": 120,
+            "crf": 20,
+            "preset": "veryfast",
+            "seed": 12345,
+            "out": "segment.mp4",
+            "events": [],
+            "storage": {
+              "moonlit-cloud-sea:sky:v1": {"twinkle": 0, "low": 0, "lamps": 0, "meteors": 0}
+            },
+          }
+          open('nightscape/config.json', 'w').write(json.dumps(cfg, indent=2))
+          print(json.dumps(cfg, indent=2))
+          PY
+      - name: Render segment
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          set -e
+          cd nightscape
+          node tools/record.mjs config.json
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=nw=1 segment.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightscape-segment-${{ matrix.index }}
+          path: nightscape/segment.mp4
+          retention-days: 3
+          if-no-files-found: error
+
+  join:
+    needs: segment
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Concatenate, mux audio, verify seamless loop
+        run: |
+          set -e
+          : > list.txt
+          for i in 0 1 2 3 4; do
+            f=$(find artifacts -path "*nightscape-segment-$i/segment.mp4" | head -1)
+            echo "file '$f'" >> list.txt
+          done
+          ffmpeg -y -v error -f concat -safe 0 -i list.txt -c copy nightscape_600s.mp4
+          ffmpeg -y -v error -stream_loop -1 -i nightscape_600s.mp4 \
+            -stream_loop -1 -i sources/flight/flight_hybrid_60s.wav -t 600 \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 \
+            -movflags +faststart nightscape_10min.mp4
+          ffmpeg -y -v error -i nightscape_10min.mp4 \
+            -v info -vf "select='gt(scene,0.25)',showinfo" -an -f null - 2> cuts.txt
+          CUTS=$(grep -c 'pts_time:' cuts.txt || true)
+          echo "scene_cuts=$CUTS" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$CUTS" -eq 0 ] || { echo "hard cut detected" >&2; exit 1; }
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=nw=1 nightscape_10min.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightscape-10min
+          path: nightscape_10min.mp4
+          retention-days: 7
+          if-no-files-found: error
