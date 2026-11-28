@@ -5,7 +5,7 @@ import sys
 import numpy as np
 
 path = sys.argv[1]
-threshold = float(sys.argv[2]) if len(sys.argv) > 2 else 0.15
+threshold = float(sys.argv[2]) if len(sys.argv) > 2 else 0.0
 W, H = 160, 90
 raw = subprocess.check_output([
     "ffmpeg", "-v", "error", "-i", path,
