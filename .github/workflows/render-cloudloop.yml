@@ -1,0 +1,69 @@
+name: Render infinite cloud loop pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "A=dense cumulus, B=soft, C=high"
+        required: true
+        default: "A"
+        type: choice
+        options: ["A", "B", "C"]
+      seconds:
+        description: "Pilot length"
+        required: true
+        default: "10"
+        type: choice
+        options: ["10", "30", "60"]
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          npm install --prefix cloudloop puppeteer-core
+          google-chrome --version
+      - name: Render deterministic frames
+        env:
+          VARIANT: ${{ inputs.variant }}
+          SECONDS: ${{ inputs.seconds }}
+        run: |
+          set -e
+          FRAMES=$(( SECONDS * 30 ))
+          node cloudloop/tools/record.mjs "$FRAMES" build/cloud_frames "$VARIANT" 960 540
+          echo "frames=$FRAMES" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Encode pilot and mux cabin audio
+        env:
+          SECONDS: ${{ inputs.seconds }}
+        run: |
+          set -e
+          ffmpeg -y -v error -framerate 30 -i build/cloud_frames/frame_%05d.png \
+            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p cloudloop_master.mp4
+          ffmpeg -y -v error -stream_loop -1 -i cloudloop_master.mp4 \
+            -i sources/flight/flight_hybrid_60s.wav -t "$SECONDS" \
+            -map 0:v:0 -map 1:a:0 -c:v copy \
+            -c:a aac -b:a 192k -ar 48000 -movflags +faststart cloudloop_pilot.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=nw=1 cloudloop_pilot.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloudloop-pilot-${{ inputs.variant }}
+          path: |
+            cloudloop_pilot.mp4
+            cloudloop_master.mp4
+          retention-days: 7
+          if-no-files-found: error
