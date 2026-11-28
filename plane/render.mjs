@@ -37,6 +37,8 @@ try {
   const page = await browser.newPage();
   await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.error('[pageerror]', e.message));
+  page.on('console', (m) => console.log('[console]', m.type(), m.text()));
+  page.on('requestfailed', (r) => console.error('[requestfailed]', r.url(), r.failure()?.errorText));
   await page.goto(`http://127.0.0.1:${PORT}/?w=${W}&h=${H}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__READY__ || window.__ERROR__, { timeout: 120000 });
   const err = await page.evaluate(() => window.__ERROR__ || null);
