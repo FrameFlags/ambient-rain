@@ -16,7 +16,11 @@ const types = { '.html': 'text/html', '.glb': 'model/gltf-binary', '.js': 'text/
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-  const candidates = [path.join(ROOT, rel), path.join(ROOT, 'public', rel)];
+  const candidates = [
+    path.join(ROOT, 'plane', rel),
+    path.join(ROOT, 'plane', 'public', rel),
+    path.join(ROOT, rel),
+  ];
   const file = candidates.find((p) => fs.existsSync(p) && fs.statSync(p).isFile());
   if (!file) { res.writeHead(404); res.end('not found'); return; }
   res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
@@ -39,6 +43,7 @@ try {
   page.on('pageerror', (e) => console.error('[pageerror]', e.message));
   page.on('console', (m) => console.log('[console]', m.type(), m.text()));
   page.on('requestfailed', (r) => console.error('[requestfailed]', r.url(), r.failure()?.errorText));
+  page.on('response', (r) => { if (r.status() >= 400) console.error('[http]', r.status(), r.url()); });
   await page.goto(`http://127.0.0.1:${PORT}/?w=${W}&h=${H}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__READY__ || window.__ERROR__, { timeout: 120000 });
   const err = await page.evaluate(() => window.__ERROR__ || null);
