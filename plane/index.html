@@ -38,8 +38,9 @@ new GLTFLoader().load('/models/A380_nologo.glb', (gltf) => {
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
   const max = Math.max(size.x, size.y, size.z);
-  plane.position.sub(center);
-  plane.scale.multiplyScalar(4.2 / max);
+  const s = 4.2 / max;
+  plane.scale.multiplyScalar(s);
+  plane.position.copy(center).multiplyScalar(-s);
   const pivot = new THREE.Group();
   pivot.add(plane);
   scene.add(pivot);
