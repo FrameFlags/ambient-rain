@@ -17,8 +17,12 @@ def frames(expr):
     return np.frombuffer(raw, dtype=np.uint8).reshape(-1, H, W, 3).astype(np.int16)
 
 
+nframes = int(subprocess.check_output([
+    "ffprobe", "-v", "error", "-select_streams", "v:0",
+    "-show_entries", "stream=nb_frames", "-of", "csv=p=0", path,
+]).decode().strip())
 first = frames("eq(n,0)")
-last = frames("eq(n,17999)")
+last = frames(f"eq(n,{nframes - 1})")
 if len(first) == 0 or len(last) == 0:
     raise SystemExit("could not extract boundary frames")
 mad = float(np.abs(first[0] - last[0]).mean())
