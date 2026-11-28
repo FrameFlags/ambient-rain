@@ -44,7 +44,7 @@ jobs:
         run: |
           set -e
           FRAMES=$(( SECONDS * 30 ))
-          node cloudloop/tools/record.mjs "$FRAMES" build/cloud_frames "$VARIANT" 960 540
+          node cloudloop/tools/record.mjs "$FRAMES" build/cloud_frames "$VARIANT" 480 270
           echo "frames=$FRAMES" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Encode pilot and mux cabin audio
         env:
@@ -52,7 +52,7 @@ jobs:
         run: |
           set -e
           ffmpeg -y -v error -framerate 30 -i build/cloud_frames/frame_%05d.png \
-            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p cloudloop_master.mp4
+            -vf scale=1920:1080 -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p cloudloop_master.mp4
           ffmpeg -y -v error -stream_loop -1 -i cloudloop_master.mp4 \
             -i sources/flight/flight_hybrid_60s.wav -t "$SECONDS" \
             -map 0:v:0 -map 1:a:0 -c:v copy \
