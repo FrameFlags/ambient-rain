@@ -60,6 +60,7 @@ jobs:
           VIEW: "0"
           GEOMETRY: "960x570"
           SCAN_VIEWS: "0"
+          FPS: "30"
           FORCE_HTTP: "1"
           CAPTURE_MODE: "x11grab"
           OUT: "/tmp/fgcapture"
