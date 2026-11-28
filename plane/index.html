@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Aircraft alpha renderer</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block}</style>
+</head><body><script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.169.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.169.0/examples/jsm/"}}
+</script><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const q = new URLSearchParams(location.search);
+const W = Number(q.get('w') || 1920);
+const H = Number(q.get('h') || 1080);
+const renderer = new THREE.WebGLRenderer({alpha: true, antialias: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, W / H, 0.1, 100);
+camera.position.set(0, 1.6, 10);
+camera.lookAt(0, 0, 0);
+
+scene.add(new THREE.HemisphereLight(0xbcd4ff, 0x223248, 1.1));
+const key = new THREE.DirectionalLight(0xeaf2ff, 2.4);
+key.position.set(-4, 6, 7);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x88aaff, 1.1);
+rim.position.set(5, 2, -6);
+scene.add(rim);
+
+let plane = null;
+new GLTFLoader().load('/models/A380_nologo.glb', (gltf) => {
+  plane = gltf.scene;
+  plane.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(plane);
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const max = Math.max(size.x, size.y, size.z);
+  plane.position.sub(center);
+  plane.scale.multiplyScalar(4.2 / max);
+  const pivot = new THREE.Group();
+  pivot.add(plane);
+  scene.add(pivot);
+  plane = pivot;
+  window.__READY__ = true;
+}, undefined, (e) => { window.__ERROR__ = String(e); console.error(e); });
+
+window.renderFrame = (p) => {
+  if (!plane) return;
+  const s = Math.sin(p * Math.PI);
+  plane.position.set(3.8 - 7.6 * p, 0.12 + 0.30 * s, 0);
+  plane.rotation.set(-0.04 + 0.06 * s, -0.55 + 0.22 * p, 0.10 * s);
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png');
+};
+</script></body></html>

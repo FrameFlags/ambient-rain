@@ -1,0 +1,33 @@
+name: Plane renderer stills test
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Install
+        run: |
+          set -e
+          npm --prefix plane install
+          mkdir -p plane/public/models
+          cp sources/plane/A380_nologo.glb plane/public/models/A380_nologo.glb
+      - name: Render three alpha stills
+        env:
+          W: "960"
+          H: "540"
+          FRAMES: "3"
+          OUT: "plane_stills"
+          CHROME: /usr/bin/google-chrome
+        run: node plane/render.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plane-stills
+          path: plane_stills/*.png
+          retention-days: 7
+          if-no-files-found: error
