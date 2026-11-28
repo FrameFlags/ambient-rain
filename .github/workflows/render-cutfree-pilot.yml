@@ -16,7 +16,7 @@ jobs:
         index: [0, 1]
     env:
       AIRPORT: "KSFO"
-      HEADING: "90"
+      HEADING: ${{ matrix.index == 0 && '90' || '120' }}
       SPEED: "250"
       TIMEOFDAY: "noon"
       ALTITUDE: "8000"
@@ -37,8 +37,6 @@ jobs:
           sudo apt-get install -y -qq flightgear flightgear-data-all xvfb libxcb-cursor0 curl ffmpeg
           pip install pillow numpy
       - name: Capture distinct segment
-        env:
-          TIME_OFFSET: ${{ matrix.index == 0 && '00:10:00' || '00:20:00' }}
         run: |
           set -e
           bash scripts/capture_flightgear.sh | tee -a "$GITHUB_STEP_SUMMARY"
