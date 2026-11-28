@@ -59,9 +59,13 @@ elif [ -d "$FG_ROOT/Aircraft" ]; then
 fi
 
 echo "== launching FlightGear: $AIRCRAFT at $AIRPORT, view $VIEW, $GEOMETRY"
+if [ "$TIME_OFFSET" != "00:00:00" ]; then
+  FG_ARGS+=("--time-offset=$TIME_OFFSET")
+fi
+
 fgfs "${FG_ARGS[@]}" \
   "--aircraft=$AIRCRAFT" "--airport=$AIRPORT" --in-air \
-  "--altitude=$ALTITUDE" "--heading=$HEADING" "--speed=$SPEED" "--timeofday=$TIMEOFDAY" "--time-offset=$TIME_OFFSET" \
+  "--altitude=$ALTITUDE" "--heading=$HEADING" "--speed=$SPEED" "--timeofday=$TIMEOFDAY" \
   "--geometry=$GEOMETRY" \
   --disable-panel --disable-hud --disable-mouse-pointer --disable-fullscreen \
   --disable-sound --disable-ai-traffic --disable-random-buildings \
