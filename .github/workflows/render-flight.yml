@@ -68,6 +68,17 @@ jobs:
           set -e
           bash scripts/capture_flightgear.sh | tee -a "$GITHUB_STEP_SUMMARY"
           df -h .
+      - name: Smooth 1fps FlightGear updates to 30fps
+        run: |
+          set -e
+          ffmpeg -y -v error -i /tmp/fgcapture/outside.mp4 \
+            -vf "mpdecimate,setpts=N/30/TB,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" \
+            -an -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+            /tmp/fgcapture/outside_smooth.mp4
+          mv /tmp/fgcapture/outside_smooth.mp4 /tmp/fgcapture/outside.mp4
+          ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=nb_read_frames -of default=nw=1 /tmp/fgcapture/outside.mp4 \
+            | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build seamless 60s master from capture
         env:
           BITRATE: "1000k"
