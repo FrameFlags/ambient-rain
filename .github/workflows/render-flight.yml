@@ -58,11 +58,11 @@ jobs:
           TIMEOFDAY: "noon"
           ALTITUDE: "8000"
           VIEW: "0"
-          GEOMETRY: "960x570"
+          GEOMETRY: "640x360"
           SCAN_VIEWS: "0"
           FPS: "30"
           FORCE_HTTP: "1"
-          CAPTURE_MODE: "native"
+          CAPTURE_MODE: "x11grab"
           OUT: "/tmp/fgcapture"
         run: |
           set -e
@@ -96,7 +96,7 @@ jobs:
             -show_entries stream=nb_read_frames -of csv=p=0 flight_master_60s.mp4)
           echo "master_frames=$FRAMES" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$FRAMES" -eq 1800 ] || { echo "master frame count wrong" >&2; exit 1; }
-          ffmpeg -y -v error -ss 30 -i /tmp/fgcapture/outside.mp4 \
+          ffmpeg -y -v error -ss 5 -i /tmp/fgcapture/outside.mp4 \
             -vf "crop=iw:ih-30:0:30,scale=1280:720" -frames:v 1 /tmp/fg_thumb.png
           python3 scripts/make_flight_thumbnail.py --frame /tmp/fg_thumb.png \
             --out flight_thumbnail.jpg
