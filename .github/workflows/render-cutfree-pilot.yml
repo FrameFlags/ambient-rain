@@ -13,11 +13,15 @@ jobs:
     timeout-minutes: 90
     strategy:
       matrix:
-        index: [0, 1]
+        include:
+          - index: 0
+            heading: "90"
+          - index: 1
+            heading: "120"
     env:
       AIRCRAFT: "ufo"
       AIRPORT: "KSFO"
-      HEADING: ${{ matrix.index == 0 && '90' || '120' }}
+      HEADING: ${{ matrix.heading }}
       SPEED: "250"
       TIMEOFDAY: "noon"
       ALTITUDE: "8000"
