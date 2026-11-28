@@ -1,0 +1,69 @@
+name: Render first-frame cloud flight pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: "Pilot length in seconds"
+        required: true
+        default: "5"
+        type: choice
+        options: ["5", "10", "20"]
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PAGE: cloudloop_image/index.html
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          npm install --prefix cloudloop puppeteer-core
+          pip install --upgrade pip
+          pip install pillow numpy
+          google-chrome --version
+      - name: Tile approved first frame
+        run: python3 cloudloop_image/make_tile.py
+      - name: Render stills and verify seam
+        run: |
+          set -euo pipefail
+          node cloudloop/tools/shot.mjs build/image_stills A 960 540
+          python3 cloudloop_image/verify.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Record motion pilot
+        env:
+          DURATION: ${{ inputs.seconds }}
+        run: |
+          set -e
+          FRAMES=$(( DURATION * 30 ))
+          node cloudloop/tools/record.mjs "$FRAMES" build/image_frames A 960 540
+          ffmpeg -y -v error -framerate 30 -i build/image_frames/frame_%05d.png \
+            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p image_master.mp4
+          ffmpeg -y -v error -stream_loop -1 -i image_master.mp4 \
+            -i sources/flight/flight_hybrid_60s.wav -t "$DURATION" \
+            -map 0:v:0 -map 1:a:0 -c:v copy \
+            -c:a aac -b:a 192k -ar 48000 -movflags +faststart image_pilot.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=nw=1 image_pilot.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: first-frame-cloud-pilot
+          path: |
+            image_pilot.mp4
+            image_master.mp4
+            cloudloop_image/cloud_tile.png
+            build/image_stills/contact_sheet.jpg
+          retention-days: 7
+          if-no-files-found: error

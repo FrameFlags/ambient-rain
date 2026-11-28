@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>First-frame cloud flight</title>
+<style>html,body{margin:0;background:#0b1830;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c"></canvas><script>
+'use strict';
+const qs = new URLSearchParams(location.search);
+const W = parseInt(qs.get('w') || '960', 10);
+const H = parseInt(qs.get('h') || '540', 10);
+const canvas = document.getElementById('c');
+canvas.width = W; canvas.height = H;
+const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, preserveDrawingBuffer:true});
+if (!gl) throw new Error('WebGL2 unavailable');
+
+const VS = `#version 300 es
+precision highp float;
+out vec2 vUv;
+void main(){
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 o;
+uniform sampler2D uTile;
+uniform sampler2D uFrame;
+uniform vec2 uRes;
+uniform float uT;
+
+void main(){
+  vec2 s = gl_FragCoord.xy / uRes;          // 0 at bottom
+  float horizon = 0.42;
+
+  // Sky strip sampled from the approved first frame (menu bar removed).
+  float skyV = mix(0.56, 0.90, clamp((s.y - horizon) / (1.0 - horizon), 0.0, 1.0));
+  vec3 sky = texture(uFrame, vec2(s.x, skyV)).rgb;
+
+  // Three depth layers from the SAME approved cloud band. Integer multiples
+  // of uT make frame 0 and frame 1 identical with no reverse and no dissolve.
+  float depth = clamp(s.y / horizon, 0.0, 1.0);
+  vec3 clouds = vec3(0.0);
+  clouds += texture(uTile, vec2(s.x * 1.15 + 0.07, fract(depth * 0.95 + uT))).rgb * 0.48;
+  clouds += texture(uTile, vec2(s.x * 0.82 + 0.31, fract(depth * 0.72 + uT * 2.0))).rgb * 0.32;
+  clouds += texture(uTile, vec2(s.x * 1.47 + 0.63, fract(depth * 1.28 + uT * 3.0))).rgb * 0.20;
+
+  float m = 1.0 - smoothstep(horizon - 0.06, horizon + 0.025, s.y);
+  o = vec4(mix(sky, clouds, m), 1.0);
+}`;
+
+function compile(type, src){
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src); gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+  return sh;
+}
+function tex(url, unit){
+  const t = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  const img = new Image();
+  img.src = url;
+  return new Promise((res, rej) => { img.onload = () => {
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    res();
+  }; img.onerror = rej; });
+}
+(async () => {
+  await Promise.all([
+    tex('cloud_tile.png', 0),
+    tex('first_frame.png', 1),
+  ]);
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  gl.useProgram(p);
+  gl.uniform1i(gl.getUniformLocation(p, 'uTile'), 0);
+  gl.uniform1i(gl.getUniformLocation(p, 'uFrame'), 1);
+  gl.uniform2f(gl.getUniformLocation(p, 'uRes'), W, H);
+  const uT = gl.getUniformLocation(p, 'uT');
+  gl.bindVertexArray(gl.createVertexArray());
+  window.renderAt = (t) => {
+    gl.viewport(0, 0, W, H);
+    gl.uniform1f(uT, t);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.finish();
+  };
+  window.renderAt(0);
+  window.ready = true;
+})();
+</script></body></html>
