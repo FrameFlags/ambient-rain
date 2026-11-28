@@ -24,6 +24,7 @@ const start = Date.now();
 for (let i = 0; i < frames; i++) {
   const t = i / frames;
   await page.evaluate((v) => window.renderAt(v), t);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.screenshot({ path: `${outDir}/frame_${String(i).padStart(5, '0')}.png` });
   if (i % 30 === 0 || i === frames - 1) {
     const sec = ((Date.now() - start) / 1000).toFixed(1);
