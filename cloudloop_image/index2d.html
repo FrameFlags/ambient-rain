@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>First-frame cloud flight</title>
+<style>html,body{margin:0;background:#0b1830;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c"></canvas><script>
+'use strict';
+window.TILE_URL = null; window.FRAME_URL = null;
+const qs = new URLSearchParams(location.search);
+const W = parseInt(qs.get('w') || '960', 10);
+const H = parseInt(qs.get('h') || '540', 10);
+const canvas = document.getElementById('c');
+canvas.width = W; canvas.height = H;
+const ctx = canvas.getContext('2d', {alpha:false});
+
+function load(src){
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => rej(new Error('image failed: ' + src));
+    im.src = src;
+  });
+}
+
+let frame, tile;
+function layer(img, t, speed, zoom, alpha, top, bottom){
+  const h = bottom - top;
+  const sw = img.width / zoom;
+  const sh = img.height / zoom;
+  const oy = ((t * speed * h) % sh + sh) % sh;
+  const ox = ((t * speed * sw * 0.35) % sw + sw) % sw;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, top, W, h); ctx.clip();
+  ctx.globalAlpha = alpha;
+  for (let y = top - sh + oy; y < bottom; y += sh){
+    for (let x = -sw + ox; x < W; x += sw){
+      ctx.drawImage(img, x, y, sw, sh);
+    }
+  }
+  ctx.restore();
+}
+
+window.renderAt = (t) => {
+  ctx.clearRect(0, 0, W, H);
+  // Approved sky, taken straight from the first frame below its menu bar.
+  const horizon = H * 0.42;
+  ctx.drawImage(frame, 0, 30, frame.width, 220, 0, 0, W, horizon + 18);
+  // Three depths, all from the SAME approved cloud band. Integer multiples
+  // of t make t=0 and t=1 identical; all motion is forward.
+  layer(tile, t, 1.0, 1.30, 0.46, horizon, H);
+  layer(tile, t, 2.0, 0.92, 0.34, horizon, H);
+  layer(tile, t, 3.0, 1.85, 0.20, horizon, H);
+  // Soften the horizon line without a dissolve in time.
+  const g = ctx.createLinearGradient(0, horizon - 16, 0, horizon + 16);
+  g.addColorStop(0, 'rgba(220,232,246,0)');
+  g.addColorStop(0.5, 'rgba(220,232,246,0.55)');
+  g.addColorStop(1, 'rgba(220,232,246,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, horizon - 16, W, 32);
+};
+
+(async () => {
+  const [f, ti] = await Promise.all([
+    load(window.FRAME_URL || 'first_frame.png'),
+    load(window.TILE_URL || 'cloud_tile.png'),
+  ]);
+  frame = f; tile = ti;
+  window.renderAt(0);
+  window.ready = true;
+})().catch((e) => { window.fatal = String(e); console.error(e); });
+</script></body></html>
