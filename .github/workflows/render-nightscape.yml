@@ -41,13 +41,13 @@ jobs:
         run: git clone --depth 1 https://github.com/WeebLabs/Nightscape.git nightscape
       - name: Build deterministic config
         env:
-          SECONDS: ${{ inputs.seconds }}
+          DURATION: ${{ inputs.seconds }}
           SPEED: ${{ inputs.speed }}
         run: |
           set -e
           python3 - <<'PY'
           import json, os
-          seconds = int(os.environ['SECONDS'])
+          seconds = int(os.environ['DURATION'])
           speed = float(os.environ['SPEED'])
           cfg = {
             "mode": "video",
@@ -56,7 +56,7 @@ jobs:
             "scale": 0.5,
             "fps": 30,
             "sub": 1,
-            "t0": 0,
+            "t0": 1,
             "speed": speed,
             "seconds": seconds,
             "crf": 19,
@@ -73,14 +73,14 @@ jobs:
           PY
       - name: Render Nightscape offline
         env:
-          SECONDS: ${{ inputs.seconds }}
+          DURATION: ${{ inputs.seconds }}
           CHROME: /usr/bin/google-chrome
         run: |
           set -e
           cd nightscape
           node tools/record.mjs config.json
           ffmpeg -y -v error -stream_loop -1 -i nightscape_master.mp4 \
-            -i ../sources/flight/flight_hybrid_60s.wav -t "$SECONDS" \
+            -i ../sources/flight/flight_hybrid_60s.wav -t "$DURATION" \
             -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k \
             -ar 48000 -movflags +faststart ../nightscape_pilot.mp4
           ffprobe -v error -show_entries format=duration,size \
