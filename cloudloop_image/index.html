@@ -3,6 +3,7 @@
 <style>html,body{margin:0;background:#0b1830;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
 </head><body><canvas id="c"></canvas><script>
 'use strict';
+window.TILE_URL = null; window.FRAME_URL = null;
 const qs = new URLSearchParams(location.search);
 const W = parseInt(qs.get('w') || '960', 10);
 const H = parseInt(qs.get('h') || '540', 10);
@@ -76,8 +77,8 @@ function tex(url, unit){
 }
 (async () => {
   await Promise.all([
-    tex('cloud_tile.png', 0),
-    tex('first_frame.png', 1),
+    tex(window.TILE_URL || 'cloud_tile.png', 0),
+    tex(window.FRAME_URL || 'first_frame.png', 1),
   ]);
   const p = gl.createProgram();
   gl.attachShader(p, compile(gl.VERTEX_SHADER, VS));
