@@ -60,7 +60,7 @@ jobs:
           VIEW: "0"
           GEOMETRY: "480x270"
           SCAN_VIEWS: "0"
-          FPS: "30"
+          FPS: "60"
           FORCE_HTTP: "1"
           CAPTURE_MODE: "x11grab"
           OUT: "/tmp/fgcapture"
@@ -72,12 +72,14 @@ jobs:
         run: |
           set -e
           ffmpeg -y -v error -i /tmp/fgcapture/outside.mp4 \
-            -vf "mpdecimate,setpts=N/2/TB,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" \
+            -vf "mpdecimate,setpts=N/1/TB,minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" \
             -an -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
             /tmp/fgcapture/outside_smooth.mp4
           mv /tmp/fgcapture/outside_smooth.mp4 /tmp/fgcapture/outside.mp4
           ffprobe -v error -count_frames -select_streams v:0 \
             -show_entries stream=nb_read_frames -of default=nw=1 /tmp/fgcapture/outside.mp4 \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 scripts/check_duplicate_frames.py /tmp/fgcapture/outside.mp4 \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build seamless 60s master from capture
         env:
@@ -95,7 +97,9 @@ jobs:
           FRAMES=$(ffprobe -v error -count_frames -select_streams v:0 \
             -show_entries stream=nb_read_frames -of csv=p=0 flight_master_60s.mp4)
           echo "master_frames=$FRAMES" | tee -a "$GITHUB_STEP_SUMMARY"
-          [ "$FRAMES" -eq 1800 ] || { echo "master frame count wrong" >&2; exit 1; }
+          [ "$FRAMES" -eq 3600 ] || { echo "master frame count wrong" >&2; exit 1; }
+          python3 scripts/check_duplicate_frames.py flight_master_60s.mp4 \
+            | tee -a "$GITHUB_STEP_SUMMARY"
           ffmpeg -y -v error -ss 5 -i /tmp/fgcapture/outside.mp4 \
             -vf "crop=iw:ih-30:0:30,scale=1280:720" -frames:v 1 /tmp/fg_thumb.png
           python3 scripts/make_flight_thumbnail.py --frame /tmp/fg_thumb.png \
