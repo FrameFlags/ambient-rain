@@ -21,12 +21,12 @@ function load(src){
 }
 
 let frame, tile;
-function layer(img, t, speed, zoom, alpha, top, bottom){
+function layer(img, t, cycles, zoom, alpha, top, bottom){
   const h = bottom - top;
   const sw = img.width / zoom;
   const sh = img.height / zoom;
-  const oy = ((t * speed * h) % sh + sh) % sh;
-  const ox = ((t * speed * sw * 0.35) % sw + sw) % sw;
+  const oy = (t * cycles * sh) % sh;
+  const ox = (t * sw) % sw;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, top, W, h); ctx.clip();
   ctx.globalAlpha = alpha;
@@ -45,9 +45,9 @@ window.renderAt = (t) => {
   ctx.drawImage(frame, 0, 30, frame.width, 220, 0, 0, W, horizon + 18);
   // Three depths, all from the SAME approved cloud band. Integer multiples
   // of t make t=0 and t=1 identical; all motion is forward.
-  layer(tile, t, 1.0, 1.30, 0.46, horizon, H);
-  layer(tile, t, 2.0, 0.92, 0.34, horizon, H);
-  layer(tile, t, 3.0, 1.85, 0.20, horizon, H);
+  layer(tile, t, 1, 1.30, 0.46, horizon, H);
+  layer(tile, t, 2, 0.92, 0.34, horizon, H);
+  layer(tile, t, 3, 1.85, 0.20, horizon, H);
   // Soften the horizon line without a dissolve in time.
   const g = ctx.createLinearGradient(0, horizon - 16, 0, horizon + 16);
   g.addColorStop(0, 'rgba(220,232,246,0)');
