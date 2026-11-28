@@ -48,9 +48,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           df -h .
-      - name: Capture 3 minutes of cloud flight
+      - name: Capture 2 minutes of cloud flight
         env:
-          DURATION: "180"
+          DURATION: "120"
           AIRCRAFT: "ufo"
           AIRPORT: "KSFO"
           HEADING: "90"
@@ -58,7 +58,7 @@ jobs:
           TIMEOFDAY: "noon"
           ALTITUDE: "8000"
           VIEW: "0"
-          GEOMETRY: "960x540"
+          GEOMETRY: "960x570"
           SCAN_VIEWS: "0"
           FORCE_HTTP: "1"
           CAPTURE_MODE: "x11grab"

@@ -12,7 +12,7 @@ BITRATE="${4:-1000k}"
 TMPD=$(mktemp -d)
 trap 'rm -rf "$TMPD"' EXIT
 
-SEAM=$(python3 scripts/find_loop_seam.py "$CLIP" --min-gap 300 --top 1 | tail -1)
+SEAM=$(python3 scripts/find_loop_seam.py "$CLIP" --min-gap 300 --top 1 --band 0.55 | tail -1)
 echo "[fg-master] $SEAM"
 SF=$(python3 - "$SEAM" <<'PY'
 import re, sys

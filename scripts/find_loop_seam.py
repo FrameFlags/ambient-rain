@@ -11,10 +11,13 @@ import numpy as np
 W, H = 160, 90
 
 
-def frames(path):
+def frames(path, band=0.55):
+    # Score only the moving cloud band; sky and menu bar are static and would
+    # otherwise dominate the match.
+    vf = f"crop=iw:ih*{1-band:.6f}:0:ih*{band:.6f},scale={W}:{H},format=gray"
     cmd = [
         "ffmpeg", "-v", "error", "-i", path,
-        "-vf", f"scale={W}:{H},format=gray", "-f", "rawvideo", "-pix_fmt", "gray", "-",
+        "-vf", vf, "-f", "rawvideo", "-pix_fmt", "gray", "-",
     ]
     raw = subprocess.check_output(cmd)
     n = len(raw) // (W * H)
@@ -33,9 +36,10 @@ def main():
     ap.add_argument("--fps", type=float, default=None)
     ap.add_argument("--min-gap", type=int, default=90, help="min frames between seam pair")
     ap.add_argument("--top", type=int, default=10)
+    ap.add_argument("--band", type=float, default=0.55, help="start of moving band, fraction of height")
     a = ap.parse_args()
 
-    f = norm(frames(a.video))
+    f = norm(frames(a.video, a.band))
     n = len(f)
     if a.fps is None:
         rate = subprocess.check_output([
