@@ -16,8 +16,15 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
 const url = `file://${process.cwd()}/${process.env.PAGE || 'cloudloop/index.html'}?variant=${variant}&w=${w}&h=${h}`;
+page.on('console', (m) => console.log('[page]', m.text()));
+page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await page.goto(url, { waitUntil: 'load' });
-await page.waitForFunction('window.ready === true', { timeout: 120000 });
+try {
+  await page.waitForFunction('window.ready === true', { timeout: 120000 });
+} catch (e) {
+  console.log('[page-content]', (await page.content()).slice(0, 4000));
+  throw e;
+}
 
 for (const [i, t] of [0, 0.25, 0.5, 0.75, 1].entries()) {
   await page.evaluate((v) => window.renderAt(v), t);
