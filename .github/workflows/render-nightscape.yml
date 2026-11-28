@@ -1,0 +1,93 @@
+name: Render Nightscape cloud flight
+
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: "Pilot length in seconds"
+        required: true
+        default: "5"
+        type: choice
+        options: ["5", "10", "30", "60"]
+      speed:
+        description: "Camera speed multiplier"
+        required: true
+        default: "2"
+        type: choice
+        options: ["1", "2", "3", "4"]
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg git
+          node --version
+          google-chrome --version
+      - name: Fetch Nightscape renderer
+        run: git clone --depth 1 https://github.com/WeebLabs/Nightscape.git nightscape
+      - name: Build deterministic config
+        env:
+          SECONDS: ${{ inputs.seconds }}
+          SPEED: ${{ inputs.speed }}
+        run: |
+          set -e
+          python3 - <<'PY'
+          import json, os
+          seconds = int(os.environ['SECONDS'])
+          speed = float(os.environ['SPEED'])
+          cfg = {
+            "mode": "video",
+            "w": 960,
+            "h": 540,
+            "scale": 0.5,
+            "fps": 30,
+            "sub": 1,
+            "t0": 0,
+            "speed": speed,
+            "seconds": seconds,
+            "crf": 19,
+            "preset": "veryfast",
+            "seed": 12345,
+            "out": "nightscape_master.mp4",
+            "events": [],
+            "storage": {
+              "moonlit-cloud-sea:sky:v1": {"twinkle": 0, "low": 0, "lamps": 0, "meteors": 0}
+            },
+          }
+          open('nightscape/config.json', 'w').write(json.dumps(cfg, indent=2))
+          print(json.dumps(cfg, indent=2))
+          PY
+      - name: Render Nightscape offline
+        env:
+          SECONDS: ${{ inputs.seconds }}
+          CHROME: /usr/bin/google-chrome
+        run: |
+          set -e
+          cd nightscape
+          node tools/record.mjs config.json
+          ffmpeg -y -v error -stream_loop -1 -i nightscape_master.mp4 \
+            -i ../sources/flight/flight_hybrid_60s.wav -t "$SECONDS" \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k \
+            -ar 48000 -movflags +faststart ../nightscape_pilot.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=nw=1 ../nightscape_pilot.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightscape-pilot
+          path: nightscape_pilot.mp4
+          retention-days: 7
+          if-no-files-found: error
