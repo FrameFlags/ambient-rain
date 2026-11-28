@@ -71,9 +71,13 @@ jobs:
       - name: Smooth 1fps FlightGear updates to 30fps
         run: |
           set -e
+          python3 -c "import PIL, numpy" || pip install pillow numpy
+          mkdir -p /tmp/fg_unique /tmp/fg_smooth
           ffmpeg -y -v error -i /tmp/fgcapture/outside.mp4 \
-            -vf "mpdecimate,setpts=N/1/TB,minterpolate=fps=60:mi_mode=blend" \
-            -an -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+            -vf mpdecimate -vsync vfr /tmp/fg_unique/u%06d.png
+          python3 scripts/interpolate_frames.py /tmp/fg_unique /tmp/fg_smooth 60
+          ffmpeg -y -v error -framerate 60 -i /tmp/fg_smooth/frame_%06d.png \
+            -an -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p \
             /tmp/fgcapture/outside_smooth.mp4
           mv /tmp/fgcapture/outside_smooth.mp4 /tmp/fgcapture/outside.mp4
           ffprobe -v error -count_frames -select_streams v:0 \
