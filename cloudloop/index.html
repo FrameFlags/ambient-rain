@@ -90,9 +90,9 @@ float vscale(){
 float worley(vec3 p, vec3 per, float s){
   vec3 ip = floor(p), fp = fract(p);
   float md = 2.0;
-  for (int z = -1; z <= 1; z++)
-  for (int y = -1; y <= 1; y++)
-  for (int x = -1; x <= 1; x++){
+  for (int z = -1; z <= 0; z++)
+  for (int y = -1; y <= 0; y++)
+  for (int x = -1; x <= 0; x++){
     vec3 g = vec3(float(x), float(y), float(z));
     vec3 cell = mod(ip + g, per);
     vec3 o = vec3(
@@ -142,8 +142,8 @@ void main(){
 
   vec3 col = sky(rd);
   float trans = 1.0;
-  float stepLen = 0.21;
-  for (int i = 0; i < 48; i++){
+  float stepLen = 0.28;
+  for (int i = 0; i < 32; i++){
     float d = 0.45 + float(i) * stepLen;
     vec3 p = ro + rd * d;
     float den = cloudDensity(p);

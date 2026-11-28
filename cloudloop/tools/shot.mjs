@@ -17,7 +17,7 @@ const page = await browser.newPage();
 await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
 const url = `file://${process.cwd()}/cloudloop/index.html?variant=${variant}&w=${w}&h=${h}`;
 await page.goto(url, { waitUntil: 'load' });
-await page.waitForFunction('window.ready === true', { timeout: 30000 });
+await page.waitForFunction('window.ready === true', { timeout: 120000 });
 
 for (const [i, t] of [0, 0.25, 0.5, 0.75, 1].entries()) {
   await page.evaluate((v) => window.renderAt(v), t);
