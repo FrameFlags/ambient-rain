@@ -39,6 +39,20 @@ jobs:
           google-chrome --version
       - name: Fetch Nightscape renderer
         run: git clone --depth 1 https://github.com/WeebLabs/Nightscape.git nightscape
+      - name: Enable software WebGL on runner
+        run: |
+          set -e
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('nightscape/tools/record.mjs')
+          s = p.read_text()
+          old = "'--enable-gpu', '--ignore-gpu-blocklist'"
+          new = ("'--use-gl=angle', '--use-angle=swiftshader', "
+                 "'--enable-unsafe-swiftshader', '--enable-gpu', '--ignore-gpu-blocklist'")
+          assert old in s
+          p.write_text(s.replace(old, new))
+          print('patched SwiftShader flags')
+          PY
       - name: Build deterministic config
         env:
           DURATION: ${{ inputs.seconds }}
@@ -53,7 +67,7 @@ jobs:
             "mode": "video",
             "w": 960,
             "h": 540,
-            "scale": 0.5,
+            "scale": 0.25,
             "fps": 30,
             "sub": 1,
             "t0": 1,
