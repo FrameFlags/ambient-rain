@@ -35,6 +35,6 @@ for (const [i, t] of [0, 0.25, 0.5, 0.75, 1].entries()) {
     const d = c.getContext('webgl2').getParameter(0x0BA2); // viewport
     return [d.join(','), c.toDataURL('image/png').length].join('|');
   });
-  console.log(`[shot] ${variant} t=${t} sig=${sig}`);
+  console.log(`[shot] ${variant} t=${t} sig=${sig} uniform=${JSON.stringify(await page.evaluate(() => window.debugUniform ? window.debugUniform() : null))}`);
 }
 await browser.close();

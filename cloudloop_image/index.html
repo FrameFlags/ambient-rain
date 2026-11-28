@@ -90,6 +90,7 @@ function tex(url, unit){
   gl.uniform1i(gl.getUniformLocation(p, 'uFrame'), 1);
   gl.uniform2f(gl.getUniformLocation(p, 'uRes'), W, H);
   const uT = gl.getUniformLocation(p, 'uT');
+  window.debugUniform = () => ({ hasLoc: !!uT, value: uT ? gl.getUniform(p, uT) : null });
   gl.bindVertexArray(gl.createVertexArray());
   window.renderAt = (t) => {
     gl.viewport(0, 0, W, H);
