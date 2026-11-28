@@ -47,7 +47,7 @@ ffmpeg -y -v error -stream_loop -1 -i "$TMPD/loop.mp4" -i "$AUDIO" \
   -t 60 -map 0:v:0 -map 1:a:0 \
   -c:v libx264 -preset medium -pix_fmt yuv420p \
   -b:v "$BITRATE" -maxrate "$BITRATE" -bufsize 6000k \
-  -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$OUT"
+  -r "$FPS" -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$OUT"
 
 ffprobe -v error -show_entries format=duration,size \
   -show_entries stream=codec_name,width,height,r_frame_rate -of default=nw=1 "$OUT"
