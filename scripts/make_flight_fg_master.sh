@@ -8,6 +8,7 @@ CLIP="${1:?usage: make_flight_fg_master.sh CAPTURE.mp4 AUDIO OUT [BITRATE]}"
 AUDIO="${2:?missing audio}"
 OUT="${3:?missing output}"
 BITRATE="${4:-1000k}"
+FPS="${FPS:-30}"
 
 TMPD=$(mktemp -d)
 trap 'rm -rf "$TMPD"' EXIT
@@ -19,7 +20,7 @@ import re, sys
 m = re.search(r'start=\s*([\d.]+)s', sys.argv[1])
 if not m:
     raise SystemExit('could not parse seam start')
-print(round(float(m.group(1)) * 30))
+import os; print(round(float(m.group(1)) * int(os.environ["FPS"])))
 PY
 )
 EF=$(python3 - "$SEAM" <<'PY'
@@ -27,13 +28,13 @@ import re, sys
 m = re.search(r'end=\s*([\d.]+)s', sys.argv[1])
 if not m:
     raise SystemExit('could not parse seam end')
-print(round(float(m.group(1)) * 30))
+import os; print(round(float(m.group(1)) * int(os.environ["FPS"])))
 PY
 )
 echo "[fg-master] frames ${SF}..${EF}"
 
 ffmpeg -y -v error -i "$CLIP" -vf \
-  "crop=iw:ih*0.9474:0:ih*0.0526,scale=1920:1080,fps=30,trim=start_frame=${SF}:end_frame=${EF},setpts=PTS-STARTPTS,eq=brightness=0.03:contrast=1.05,format=yuv420p" \
+  "crop=iw:ih*0.9474:0:ih*0.0526,scale=1920:1080,fps=${FPS},trim=start_frame=${SF}:end_frame=${EF},setpts=PTS-STARTPTS,eq=brightness=0.03:contrast=1.05,format=yuv420p" \
   -an -c:v libx264 -preset medium -crf 18 "$TMPD/loop.mp4"
 
 LOOP_FRAMES=$(ffprobe -v error -count_frames -select_streams v:0 \
