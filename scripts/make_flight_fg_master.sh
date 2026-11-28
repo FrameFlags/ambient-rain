@@ -9,6 +9,7 @@ AUDIO="${2:?missing audio}"
 OUT="${3:?missing output}"
 BITRATE="${4:-1000k}"
 FPS="${FPS:-30}"
+export FPS
 
 TMPD=$(mktemp -d)
 trap 'rm -rf "$TMPD"' EXIT
