@@ -1,0 +1,176 @@
+name: Render four 480p ambience options
+
+on:
+  workflow_dispatch:
+    inputs:
+      cloud_run_id:
+        description: "Run ID containing nightscape-10min artifact"
+        required: true
+        default: "46144193723"
+        type: string
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  option:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        include:
+          - variant: clouds_rain
+            artifact: option-1-clouds-rain
+            max_lufs: "-24"
+          - variant: rain_brown
+            artifact: option-2-rain-brown
+            max_lufs: "-22"
+          - variant: adhd_pomodoro
+            artifact: option-3-adhd-pomodoro
+            max_lufs: "-22"
+          - variant: dark_academia
+            artifact: option-4-dark-academia
+            max_lufs: "-24"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install tools
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet numpy pillow
+          echo "variant=$VARIANT" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          VARIANT: ${{ matrix.variant }}
+      - name: Fetch cloud master
+        if: matrix.variant != 'dark_academia'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLOUD_RUN: ${{ inputs.cloud_run_id }}
+        run: |
+          set -e
+          gh run download "$CLOUD_RUN" --repo FrameFlags/ambient-rain \
+            --name nightscape-10min --dir cloud_master || {
+              echo "cloud master artifact expired; regenerate render-nightscape-10m.yml and pass its run ID" >&2
+              exit 1
+            }
+          F=$(find cloud_master -name nightscape_10min.mp4 | head -1)
+          [ -n "$F" ] || { echo "artifact had no video" >&2; exit 1; }
+          mv "$F" cloud_master.mp4
+      - name: Log source licenses
+        run: |
+          set -e
+          {
+            echo "### Sources for ${{ matrix.variant }}"
+            grep -iE 'flight_hybrid|rain_window|snow_silence|wind_from_inside|pexels' sources/LICENSED-ASSETS.md
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Build audio
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -e
+          case "$VARIANT" in
+            clouds_rain)
+              ffmpeg -y -v error -i sources/flight/flight_hybrid_60s.wav -t 60 \
+                -af "loudnorm=I=-25:TP=-3.5:LRA=11" audio.wav
+              ;;
+            rain_brown)
+              python3 scripts/make_brown_noise_ci.py --seconds 60 --seed 4242 --out brown.wav
+              ffmpeg -y -v error -i sources/flight/flight_hybrid_60s.wav -i brown.wav -t 60 \
+                -filter_complex "[0:a][1:a]amix=inputs=2:weights='1 0.75':normalize=0,loudnorm=I=-23:TP=-3.5:LRA=11[a]" \
+                -map '[a]' audio.wav
+              ;;
+            adhd_pomodoro)
+              python3 scripts/make_brown_noise_ci.py --seconds 60 --seed 4242 --out brown.wav
+              ffmpeg -y -v error -i sources/flight/flight_hybrid_60s.wav -i brown.wav -t 60 \
+                -filter_complex "[0:a][1:a]amix=inputs=2:weights='0.35 1':normalize=0,loudnorm=I=-23:TP=-3.5:LRA=11[a]" \
+                -map '[a]' audio.wav
+              ;;
+            dark_academia)
+              python3 scripts/make_fireplace_ci.py --seconds 60 --seed 909 --out fire.wav
+              ffmpeg -y -v error -i fire.wav -i sources/snow/snow_silence_bed.mp3 \
+                -i sources/wind/wind_from_inside_house.mp3 -t 60 \
+                -filter_complex "[0:a][1:a][2:a]amix=inputs=3:weights='0.9 0.6 0.35':normalize=0,loudnorm=I=-25:TP=-3.5:LRA=11[a]" \
+                -map '[a]' audio.wav
+              ;;
+            *) echo "unknown variant $VARIANT" >&2; exit 1 ;;
+          esac
+          ffprobe -v error -show_entries format=duration -of csv=p=0 audio.wav
+      - name: Build video
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -e
+          case "$VARIANT" in
+            clouds_rain)
+              ffmpeg -y -v error -i cloud_master.mp4 -t 60 \
+                -vf "scale=854:480:flags=lanczos,eq=brightness=-0.10:saturation=0.35:contrast=1.12" \
+                -an -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -r 30 video_silent.mp4
+              ;;
+            rain_brown)
+              ffmpeg -y -v error -i cloud_master.mp4 -t 60 \
+                -vf "scale=854:480:flags=lanczos,eq=brightness=-0.20:saturation=0.12:contrast=1.25,format=gray" \
+                -an -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -r 30 video_silent.mp4
+              ;;
+            adhd_pomodoro)
+              python3 scripts/make_pomodoro_overlay.py --seconds 60 --fps 30 --out timer_frames
+              ffmpeg -y -v error -f lavfi -i "color=c=black:s=854x480:r=30:d=60,noise=alls=6:allf=t" \
+                -framerate 30 -i timer_frames/f%05d.png \
+                -filter_complex "[0:v][1:v]overlay=0:0:format=gbrp[v]" \
+                -map '[v]' -an -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -r 30 video_silent.mp4
+              ;;
+            dark_academia)
+              curl -fsSL -o pexels.mp4 \
+                "https://videos.pexels.com/video-files/34698830/14707304_1920_1080_60fps.mp4"
+              ffmpeg -y -v error -stream_loop -1 -i pexels.mp4 -t 60 \
+                -vf "scale=854:480:force_original_aspect_ratio=increase,crop=854:480,eq=brightness=-0.13:saturation=0.62:contrast=1.08,vignette=PI/4" \
+                -an -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -r 30 video_silent.mp4
+              ;;
+          esac
+      - name: Mux preview
+        env:
+          OUT: ${{ matrix.artifact }}.mp4
+        run: |
+          set -e
+          ffmpeg -y -v error -i video_silent.mp4 -i audio.wav -t 60 \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 \
+            -movflags +faststart "$OUT"
+      - name: Verify preview
+        env:
+          OUT: ${{ matrix.artifact }}.mp4
+          VARIANT: ${{ matrix.variant }}
+          MAX_LUFS: ${{ matrix.max_lufs }}
+        run: |
+          set -e
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=codec_type,width,height,r_frame_rate \
+            -of default=nw=1 "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate \
+            -of csv=p=0 "$OUT" | grep -qx '854,480,30/1' || { echo "wrong video format" >&2; exit 1; }
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT")
+          awk -v d="$D" 'BEGIN { exit !(d >= 59.9 && d <= 60.2) }' || { echo "wrong duration" >&2; exit 1; }
+          ffmpeg -y -v error -i "$OUT" -v info \
+            -vf "select='gt(scene,0.25)',showinfo" -an -f null - 2> cuts.txt
+          CUTS=$(grep -c 'pts_time:' cuts.txt || true)
+          echo "scene_cuts=$CUTS" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$CUTS" -eq 0 ] || { echo "hard cut detected" >&2; exit 1; }
+          python3 scripts/check_duplicate_frames.py "$OUT" 0.0005 | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$VARIANT" != "adhd_pomodoro" ]; then
+            python3 scripts/check_preview_content.py "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$VARIANT" = "adhd_pomodoro" ]; then
+            python3 scripts/check_timer_change.py "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          A=$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 "$OUT")
+          awk -v d="$A" 'BEGIN { exit !(d >= 59.9) }' || { echo "short audio" >&2; exit 1; }
+          ffmpeg -hide_banner -nostats -i "$OUT" -filter_complex ebur128=peak=true -f null - 2> loud.txt
+          python3 scripts/check_loudness_ci.py loud.txt "$MAX_LUFS" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.mp4
+          retention-days: 7
+          if-no-files-found: error
