@@ -65,7 +65,7 @@ jobs:
           set -e
           {
             echo "### Sources for ${{ matrix.variant }}"
-            grep -iE 'flight_hybrid|rain_window|snow_silence|wind_from_inside|pexels' sources/LICENSED-ASSETS.md
+            grep -iE 'flight_hybrid|rain_window|pexels' sources/LICENSED-ASSETS.md
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build audio
         env:
@@ -91,9 +91,9 @@ jobs:
               ;;
             dark_academia)
               python3 scripts/make_fireplace_ci.py --seconds 60 --seed 909 --out fire.wav
-              ffmpeg -y -v error -i fire.wav -i sources/snow/snow_silence_bed.mp3 \
-                -i sources/wind/wind_from_inside_house.mp3 -t 60 \
-                -filter_complex "[0:a][1:a][2:a]amix=inputs=3:weights='0.9 0.6 0.35':normalize=0,loudnorm=I=-25:TP=-3.5:LRA=11[a]" \
+              python3 scripts/make_wind_snow_ci.py --seconds 60 --seed 1313 --out wind.wav
+              ffmpeg -y -v error -i fire.wav -i wind.wav -t 60 \
+                -filter_complex "[0:a][1:a]amix=inputs=2:weights='0.9 0.55':normalize=0,loudnorm=I=-25:TP=-3.5:LRA=11[a]" \
                 -map '[a]' audio.wav
               ;;
             *) echo "unknown variant $VARIANT" >&2; exit 1 ;;
